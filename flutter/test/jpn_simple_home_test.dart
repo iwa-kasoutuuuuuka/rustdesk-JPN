@@ -103,5 +103,16 @@ void main() {
         'home-win11.tail1234.ts.net:8443',
       );
     });
+
+    test('isSafeHttpUrl allows http/https hosts and rejects dangerous schemes',
+        () {
+      expect(isSafeHttpUrl('https://rd.example.jp/oidc/auth'), isTrue);
+      expect(isSafeHttpUrl('  http://localhost:21114  '), isTrue);
+      expect(isSafeHttpUrl('file:///C:/Windows/System32/calc.exe'), isFalse);
+      expect(isSafeHttpUrl('javascript:alert(1)'), isFalse);
+      expect(isSafeHttpUrl('ms-msdt:/id'), isFalse);
+      expect(isSafeHttpUrl('https://'), isFalse);
+      expect(isSafeHttpUrl(''), isFalse);
+    });
   });
 }

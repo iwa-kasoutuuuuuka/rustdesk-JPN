@@ -2,6 +2,14 @@
 # - 自宅 Windows 11 (Tailscale Funnel / Cloudflare Tunnel) の場合: CADDY_SITE=:8080 (既定)
 # - 独自ドメイン + VPS / ルーター443開放の場合: CADDY_SITE=rd.your-domain.jp (Let's Encrypt 自動HTTPS取得)
 
+{
+	admin off
+	servers {
+		# Tailscale Funnel (100.64.0.0/10) とローカルプロキシからの X-Forwarded-* のみ信頼し、IP偽装を防止
+		trusted_proxies static 127.0.0.1/8 ::1 100.64.0.0/10
+	}
+}
+
 {$CADDY_SITE::8080} {
 	header {
 		X-Content-Type-Options "nosniff"

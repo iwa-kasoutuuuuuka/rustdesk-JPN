@@ -160,11 +160,24 @@ pub fn candidate_config_paths() -> Vec<PathBuf> {
     paths
 }
 
+const MAX_JPN_CONFIG_BYTES: u64 = 64 * 1024;
+
 pub fn load_resolved_config() -> JpnEditionConfig {
     let mut cfg = JpnEditionConfig::from_compile_env();
     for path in candidate_config_paths() {
         if !path.is_file() {
             continue;
+        }
+        if let Ok(meta) = std::fs::metadata(&path) {
+            if meta.len() > MAX_JPN_CONFIG_BYTES {
+                log::warn!(
+                    "Skipping oversized {} ({} bytes > {} limit)",
+                    path.display(),
+                    meta.len(),
+                    MAX_JPN_CONFIG_BYTES
+                );
+                continue;
+            }
         }
         match std::fs::read_to_string(&path) {
             Ok(raw) => match JpnEditionConfig::parse_json_str(&raw) {

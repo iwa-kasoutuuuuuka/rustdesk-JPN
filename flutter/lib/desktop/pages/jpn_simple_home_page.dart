@@ -48,6 +48,7 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
   final FocusNode _remoteIdFocus = FocusNode();
 
   bool _googleAuthPending = false;
+  bool _googleAuthPolling = false;
   String _googleAuthStatus = '';
   String _googleAuthUrl = '';
   Timer? _oidcPollTimer;
@@ -129,6 +130,8 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
       _oidcPollTimer?.cancel();
       return;
     }
+    if (_googleAuthPolling) return;
+    _googleAuthPolling = true;
     try {
       final raw = await bind.mainAccountAuthResult();
       if (raw.isEmpty || !mounted) return;
@@ -174,19 +177,23 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
         return;
       }
 
-      if (url.isNotEmpty && _googleAuthUrl.isEmpty) {
+      if (url.isNotEmpty && _googleAuthUrl.isEmpty && isSafeHttpUrl(url)) {
+        final safeUrl = url.trim();
         setState(() {
-          _googleAuthUrl = url;
+          _googleAuthUrl = safeUrl;
         });
         if (!urlLaunched) {
-          final parsed = Uri.tryParse(url);
+          final parsed = Uri.tryParse(safeUrl);
           if (parsed != null) {
             unawaited(
                 launchUrl(parsed, mode: LaunchMode.externalApplication));
           }
         }
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _googleAuthPolling = false;
+    }
   }
 
   Future<void> _cancelGoogleAuth() async {
@@ -216,10 +223,9 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
     await gFFI.dialogManager.show((setDialogState, close, context) {
       Future<void> saveAndSignIn() async {
         final api = apiCtrl.text.trim();
-        if (api.isEmpty ||
-            (!api.startsWith('https://') && !api.startsWith('http://'))) {
+        if (!isSafeHttpUrl(api)) {
           setDialogState(() {
-            errText = 'http:// または https:// から始まる同期サーバー URL を入力してください';
+            errText = 'http:// または https:// から始まる有効な同期サーバー URL を入力してください';
           });
           return;
         }
@@ -918,6 +924,10 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
                 height: 40,
                 child: ElevatedButton.icon(
                   onPressed: () {
+                    if (idText.trim().isEmpty) {
+                      showToast('サポート ID の取得を待っています');
+                      return;
+                    }
                     final text = formatJpnSupportShareText(
                       id: idText,
                       password: showOneTime ? pwText : '',

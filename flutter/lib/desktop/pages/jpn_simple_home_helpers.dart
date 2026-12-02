@@ -69,3 +69,12 @@ bool isTunnelDomain(String apiUrl) {
   return parsed.host.endsWith('.ts.net') ||
       parsed.host.endsWith('.trycloudflare.com');
 }
+
+bool isSafeHttpUrl(String raw) {
+  final parsed = Uri.tryParse(raw.trim());
+  if (parsed == null || parsed.host.isEmpty) {
+    return false;
+  }
+  final scheme = parsed.scheme.toLowerCase();
+  return scheme == 'https' || scheme == 'http';
+}

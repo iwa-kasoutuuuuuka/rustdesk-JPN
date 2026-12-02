@@ -26,6 +26,9 @@ $ClientSecret = Get-EnvValue "GOOGLE_CLIENT_SECRET"
 if ([string]::IsNullOrWhiteSpace($Domain) -or $Domain -eq "your-pc.your-tailnet.ts.net") {
     Write-Error "deploy/.env の PUBLIC_DOMAIN に、tailscale status で確認したご自身のドメイン（例: home-pc.tail12345.ts.net）を設定してください。"
 }
+if ($Domain -notmatch '^[A-Za-z0-9.-]+(:[0-9]{1,5})?$') {
+    Write-Error "deploy/.env の PUBLIC_DOMAIN には https:// やスラッシュを含めないホスト名のみを設定してください（現在値: $Domain）。"
+}
 if ([string]::IsNullOrWhiteSpace($ClientId) -or [string]::IsNullOrWhiteSpace($ClientSecret)) {
     Write-Error "deploy/.env の GOOGLE_CLIENT_ID と GOOGLE_CLIENT_SECRET を設定してください。"
 }
@@ -33,8 +36,21 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     Write-Error "docker コマンドが見つかりません。Docker Desktop for Windows をインストールして起動してください。"
 }
 
+# Google OAuth シークレットを含む .env の読み取り権限を実行ユーザーのみに制限
+try {
+    icacls $EnvFile /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "deploy/.env のアクセス権限設定 (icacls) をスキップしました (exit $LASTEXITCODE)。"
+    }
+} catch {
+    Write-Warning "deploy/.env のアクセス権限設定 (icacls) に失敗しました: $_"
+}
+
 Write-Host "1. RustDesk-JPN サーバー群 (hbbs / hbbr / rustdesk-api / Caddy) を起動中..." -ForegroundColor Cyan
 docker compose --env-file $EnvFile -f (Join-Path $DeployDir "docker-compose.jpn-server.yml") up -d
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "docker compose up に失敗しました (exit $LASTEXITCODE)。Docker Desktop の起動状態と .env を確認してください。"
+}
 
 # 公開鍵の生成待機
 $PubKeyPath = Join-Path $DeployDir "data\id_ed25519.pub"
@@ -52,6 +68,9 @@ $PubKey = (Get-Content $PubKeyPath -Raw).Trim()
 if (Get-Command tailscale -ErrorAction SilentlyContinue) {
     Write-Host "2. Tailscale Funnel で HTTPS (443 -> localhost:8080) をバックグラウンド公開中..." -ForegroundColor Cyan
     tailscale funnel --bg 8080
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "tailscale funnel の起動に失敗しました (exit $LASTEXITCODE)。tailscale login およびダッシュボードでの Funnel 有効化を確認してください。"
+    }
 } else {
     Write-Host "2. [情報] tailscale コマンドが見つかりません。Cloudflare Tunnel またはルーター転送をご利用の場合はそのまま続行できます。" -ForegroundColor Gray
 }
