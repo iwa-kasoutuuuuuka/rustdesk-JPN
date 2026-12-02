@@ -17,6 +17,7 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
 	}
+	encode zstd gzip
 
 	# hbbs WebSocket ランデブー (wss://<domain>/ws/id)
 	@ws_id path /ws/id*

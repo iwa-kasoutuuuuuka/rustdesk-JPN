@@ -1,5 +1,6 @@
 .env
 data/
+data-pub/
 api-data/
 caddy-data/
 caddy-config/

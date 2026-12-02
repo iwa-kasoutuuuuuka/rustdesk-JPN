@@ -11,13 +11,15 @@
 services:
   hbbs:
     container_name: rustdesk-jpn-hbbs
-    image: rustdesk/rustdesk-server:latest
+    image: ${RUSTDESK_SERVER_IMAGE:-rustdesk/rustdesk-server:latest}
     # `-k _` により、正しい公開鍵を持つ自分のクライアント以外の不正利用(タダ乗り)を拒否
     command: hbbs -k _
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
     volumes:
       - ./data:/root
     ports:
@@ -31,13 +33,15 @@ services:
 
   hbbr:
     container_name: rustdesk-jpn-hbbr
-    image: rustdesk/rustdesk-server:latest
+    image: ${RUSTDESK_SERVER_IMAGE:-rustdesk/rustdesk-server:latest}
     # `-k _` により、正しい公開鍵を持つクライアント以外の中継トラフィックを拒否
     command: hbbr -k _
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
     volumes:
       - ./data:/root
     ports:
@@ -48,11 +52,13 @@ services:
   # Google OAuth (OIDC) & マイパソコン一覧同期 API サーバー (AGPL互換 OSS)
   rustdesk-api:
     container_name: rustdesk-jpn-api
-    image: lejianwen/rustdesk-api:latest
+    image: ${RUSTDESK_API_IMAGE:-lejianwen/rustdesk-api:latest}
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 256
     environment:
       - TZ=Asia/Tokyo
       - RUSTDESK_API_LANG=ja
@@ -60,24 +66,27 @@ services:
       - RUSTDESK_API_RUSTDESK_RELAY_SERVER=${PUBLIC_DOMAIN:-localhost}
       - RUSTDESK_API_RUSTDESK_API_SERVER=https://${PUBLIC_DOMAIN:-localhost}
       - RUSTDESK_API_RUSTDESK_WS_HOST=wss://${PUBLIC_DOMAIN:-localhost}
+      - RUSTDESK_API_RUSTDESK_KEY=${RUSTDESK_PUB_KEY:-}
       - RUSTDESK_API_APP_WEB_CLIENT=1
       - RUSTDESK_API_OAUTH_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
       - RUSTDESK_API_OAUTH_GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
     volumes:
       - ./api-data:/app/data
-      - ./data:/app/conf/data:ro
+      - ./data-pub:/app/conf/data:ro
     restart: unless-stopped
 
   # 自動 HTTPS & WebSocket (/ws/id, /ws/relay, /api/*) 統合リバースプロキシ
   caddy:
     container_name: rustdesk-jpn-caddy
-    image: caddy:2-alpine
+    image: ${CADDY_IMAGE:-caddy:2-alpine}
     cap_drop:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
     security_opt:
       - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
     environment:
       - CADDY_SITE=${CADDY_SITE:-:8080}
     ports:

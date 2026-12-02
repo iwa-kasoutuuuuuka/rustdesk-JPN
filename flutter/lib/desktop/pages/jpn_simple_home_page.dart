@@ -614,9 +614,9 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
 
   Widget _buildThisComputerAccessCard(
       BuildContext context, Color surfaceColor) {
-    return Consumer<ServerModel>(
-      builder: (context, model, _) {
-        final idText = model.serverId.text;
+    return Selector<ServerModel, String>(
+      selector: (_, model) => model.serverId.text,
+      builder: (context, idText, _) {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
@@ -690,8 +690,6 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
                     setPasswordDialog(
                       notEmptyCallback: _refreshPermanentPasswordStatus,
                     );
-                    Future.delayed(const Duration(seconds: 1),
-                        _refreshPermanentPasswordStatus);
                   },
                   icon: const Icon(Icons.pin_outlined, size: 18),
                   label: Text(
@@ -834,12 +832,18 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
   }
 
   Widget _buildShareThisScreenCard(BuildContext context, Color surfaceColor) {
-    return Consumer<ServerModel>(
-      builder: (context, model, _) {
+    return Selector<ServerModel, ({bool showOneTime, String idText, String pwText})>(
+      selector: (_, model) {
         final showOneTime = model.approveMode != 'click' &&
             model.verificationMethod != kUsePermanentPassword;
         final idText = model.serverId.text;
         final pwText = showOneTime ? model.serverPasswd.text : '（承認クリック方式）';
+        return (showOneTime: showOneTime, idText: idText, pwText: pwText);
+      },
+      builder: (context, state, _) {
+        final showOneTime = state.showOneTime;
+        final idText = state.idText;
+        final pwText = state.pwText;
 
         return Container(
           padding: const EdgeInsets.all(24),

@@ -46,10 +46,12 @@ try {
     Write-Warning "deploy/.env のアクセス権限設定 (icacls) に失敗しました: $_"
 }
 
-Write-Host "1. RustDesk-JPN サーバー群 (hbbs / hbbr / rustdesk-api / Caddy) を起動中..." -ForegroundColor Cyan
-docker compose --env-file $EnvFile -f (Join-Path $DeployDir "docker-compose.jpn-server.yml") up -d
+$ComposeFile = Join-Path $DeployDir "docker-compose.jpn-server.yml"
+
+Write-Host "1. 中継サーバー (hbbs / hbbr) を起動し、公開鍵を準備中..." -ForegroundColor Cyan
+docker compose --env-file $EnvFile -f $ComposeFile up -d hbbs hbbr
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "docker compose up に失敗しました (exit $LASTEXITCODE)。Docker Desktop の起動状態と .env を確認してください。"
+    Write-Error "hbbs / hbbr の起動に失敗しました (exit $LASTEXITCODE)。Docker Desktop の起動状態と .env を確認してください。"
 }
 
 # 公開鍵の生成待機
@@ -64,15 +66,27 @@ if (-not (Test-Path $PubKeyPath)) {
 }
 $PubKey = (Get-Content $PubKeyPath -Raw).Trim()
 
+# rustdesk-api には公開鍵のみを共有し、秘密鍵 (data/id_ed25519) を隔離する
+$PubOnlyDir = Join-Path $DeployDir "data-pub"
+New-Item -ItemType Directory -Force -Path $PubOnlyDir | Out-Null
+Copy-Item -Force $PubKeyPath (Join-Path $PubOnlyDir "id_ed25519.pub")
+$env:RUSTDESK_PUB_KEY = $PubKey
+
+Write-Host "2. API サーバーと Caddy リバースプロキシを起動中..." -ForegroundColor Cyan
+docker compose --env-file $EnvFile -f $ComposeFile up -d
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "docker compose up に失敗しました (exit $LASTEXITCODE)。Docker Desktop の起動状態と .env を確認してください。"
+}
+
 # Tailscale Funnel が利用可能なら 127.0.0.1:8080 を自動 HTTPS (443) 公開
 if (Get-Command tailscale -ErrorAction SilentlyContinue) {
-    Write-Host "2. Tailscale Funnel で HTTPS (443 -> localhost:8080) をバックグラウンド公開中..." -ForegroundColor Cyan
+    Write-Host "3. Tailscale Funnel で HTTPS (443 -> localhost:8080) をバックグラウンド公開中..." -ForegroundColor Cyan
     tailscale funnel --bg 8080
     if ($LASTEXITCODE -ne 0) {
         Write-Error "tailscale funnel の起動に失敗しました (exit $LASTEXITCODE)。tailscale login およびダッシュボードでの Funnel 有効化を確認してください。"
     }
 } else {
-    Write-Host "2. [情報] tailscale コマンドが見つかりません。Cloudflare Tunnel またはルーター転送をご利用の場合はそのまま続行できます。" -ForegroundColor Gray
+    Write-Host "3. [情報] tailscale コマンドが見つかりません。Cloudflare Tunnel またはルーター転送をご利用の場合はそのまま続行できます。" -ForegroundColor Gray
 }
 
 $ClientJson = [ordered]@{

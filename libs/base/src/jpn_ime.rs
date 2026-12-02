@@ -123,7 +123,7 @@ mod win_ime {
             minwindef::{BOOL, DWORD},
             windef::HWND,
         },
-        um::winuser::GetForegroundWindow,
+        um::winuser::{GetForegroundWindow, GetWindowThreadProcessId},
     };
 
     const IACE_DEFAULT: DWORD = 0x0010;
@@ -142,6 +142,13 @@ mod win_ime {
             }
             let hwnd = unsafe { GetForegroundWindow() };
             if hwnd.is_null() {
+                return;
+            }
+            let mut pid: DWORD = 0;
+            unsafe {
+                GetWindowThreadProcessId(hwnd, &mut pid);
+            }
+            if pid != std::process::id() {
                 return;
             }
             let prev = SUSPENDED_HWND.swap(hwnd as usize, Ordering::SeqCst);
