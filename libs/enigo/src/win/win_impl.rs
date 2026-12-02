@@ -50,6 +50,19 @@ fn to_absolute(v: i32, origin: i32, extent: i32) -> Option<i32> {
     Some(abs.clamp(0, 65535) as i32)
 }
 
+fn jis_fallback_scancode(vk: u16) -> u16 {
+    match vk {
+        EVK_KANJI | EVK_OEM_AUTO | EVK_OEM_ENLW => 0x29,
+        EVK_OEM_ATTN => 0x3A,
+        EVK_KANA | EVK_OEM_COPY => 0x70,
+        EVK_OEM_102 => 0x73,
+        EVK_CONVERT => 0x79,
+        EVK_NONCONVERT => 0x7B,
+        EVK_OEM_5 => 0x7D,
+        _ => 0,
+    }
+}
+
 fn keybd_event(mut flags: u32, vk: u16, scan: u16) -> DWORD {
     let mut scan = scan;
     unsafe {
@@ -61,6 +74,9 @@ fn keybd_event(mut flags: u32, vk: u16, scan: u16) -> DWORD {
                 LAYOUT = GetKeyboardLayout(current_window_thread_id);
             }
             scan = MapVirtualKeyExW(vk as _, 0, LAYOUT) as _;
+            if scan == 0 {
+                scan = jis_fallback_scancode(vk);
+            }
             // Without the extended flag, VM consoles and DirectX games read the navigation
             // keys as the numpad keys that share their scan codes, and VM consoles ignore the
             // Windows and Menu keys.
@@ -506,5 +522,22 @@ impl Enigo {
             unsafe { GetWindowThreadProcessId(GetForegroundWindow(), std::ptr::null_mut()) };
         unsafe { LAYOUT = GetKeyboardLayout(current_window_thread_id) };
         unsafe { VkKeyScanExW(chr as _, LAYOUT) as _ }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn jis_special_vks_resolve_to_hardware_scancodes_when_layout_lacks_mapping() {
+        assert_eq!(jis_fallback_scancode(EVK_KANJI), 0x29);
+        assert_eq!(jis_fallback_scancode(EVK_OEM_AUTO), 0x29);
+        assert_eq!(jis_fallback_scancode(EVK_OEM_ENLW), 0x29);
+        assert_eq!(jis_fallback_scancode(EVK_CONVERT), 0x79);
+        assert_eq!(jis_fallback_scancode(EVK_NONCONVERT), 0x7B);
+        assert_eq!(jis_fallback_scancode(EVK_OEM_102), 0x73);
+        assert_eq!(jis_fallback_scancode(EVK_OEM_5), 0x7D);
+        assert_eq!(jis_fallback_scancode(EVK_SPACE), 0);
     }
 }

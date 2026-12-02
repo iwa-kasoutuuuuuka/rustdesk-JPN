@@ -223,6 +223,7 @@ const String kOptionHideToolbarDisplaySettings =
 const String kOptionHideToolbarKeyboardSettings =
     "hide-toolbar-keyboard-settings";
 const String kOptionQuitButtonText = "quit-button-text";
+const String kOptionJpnClassicUi = "jpn-classic-ui";
 const String kOptionHideRemotePrinterSetting = "hide-remote-printer-settings";
 const String kOptionHideGeneralSetting = "hide-general-settings";
 const String kOptionHideSecuritySetting = "hide-security-settings";

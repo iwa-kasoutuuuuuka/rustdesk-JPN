@@ -139,6 +139,8 @@ pub const OPTION_HIDE_TOOLBAR_VOICE_CALL: &str = "hide-toolbar-voice-call";
 pub const OPTION_HIDE_TOOLBAR_DISPLAY_SETTINGS: &str = "hide-toolbar-display-settings";
 pub const OPTION_HIDE_TOOLBAR_KEYBOARD_SETTINGS: &str = "hide-toolbar-keyboard-settings";
 pub const OPTION_QUIT_BUTTON_TEXT: &str = "quit-button-text";
+pub const OPTION_JPN_CLASSIC_UI: &str = "jpn-classic-ui";
+pub const OPTION_JPN_AUTO_DISABLE_LOCAL_IME: &str = "jpn-auto-disable-local-ime";
 pub const OPTION_ALLOW_COMMAND_LINE_SETTINGS_WHEN_SETTINGS_DISABLED: &str =
     "allow-command-line-settings-when-settings-disabled";
 
@@ -407,6 +409,7 @@ pub const KEYS_BUILDIN_SETTINGS: &[&str] = &[
     OPTION_HIDE_ELEVATE_BUTTON_IN_ACCEPT_WINDOW,
     OPTION_ALLOW_COMMAND_LINE_SETTINGS_WHEN_SETTINGS_DISABLED,
     OPTION_QUIT_BUTTON_TEXT,
+    OPTION_JPN_CLASSIC_UI,
 ];
 
 #[cfg(test)]

@@ -1,5 +1,7 @@
 pub mod config;
 pub mod fs;
+pub mod jpn;
+pub mod jpn_ime;
 pub mod keyboard;
 pub mod platform;
 pub mod protos;

@@ -1,60 +1,115 @@
 use hbb_common::regex::Regex;
 use std::ops::Deref;
 
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod ar;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod az;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod be;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod bg;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod ca;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod cn;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod cs;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod da;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod de;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod el;
 mod en;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod eo;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod es;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod et;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod eu;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod fa;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod gu;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod fr;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod he;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod hi;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod hr;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod hu;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod id;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod it;
 mod ja;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod ko;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod kz;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod lt;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod lv;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod nb;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod nl;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod pl;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod pt_BR;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod pt_PT;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod ro;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod ru;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod sc;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod sk;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod sl;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod sq;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod sr;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod sv;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod th;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod tr;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod tw;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod uk;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod ur;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod vi;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod ta;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod ge;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod fi;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod ml;
+#[cfg(any(not(feature = "jpn-slim"), test))]
 mod gl;
 
+#[cfg(all(feature = "jpn-slim", not(test)))]
+pub const LANGS: &[(&str, &str)] = &[("ja", "日本語"), ("en", "English")];
+
+#[cfg(any(not(feature = "jpn-slim"), test))]
 pub const LANGS: &[(&str, &str)] = &[
     ("en", "English"),
     ("it", "Italiano"),
@@ -208,6 +263,12 @@ pub fn translate_locale(name: String, locale: &str) -> String {
         locale,
         cjk_ui_unavailable(),
     );
+    #[cfg(all(feature = "jpn-slim", not(test)))]
+    let m = match lang.as_str() {
+        "en" => en::T.deref(),
+        _ => ja::T.deref(),
+    };
+    #[cfg(any(not(feature = "jpn-slim"), test))]
     let m = match lang.as_str() {
         "fr" => fr::T.deref(),
         "zh-cn" => cn::T.deref(),

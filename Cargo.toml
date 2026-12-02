@@ -26,7 +26,9 @@ use_samplerate = ["samplerate", "libsamplerate-sys"]
 use_rubato = ["rubato"]
 use_dasp = ["dasp"]
 flutter = ["flutter_rust_bridge"]
-default = ["use_dasp"]
+jpn-slim = []
+remote-printer = ["dep:remote_printer"]
+default = ["use_dasp", "jpn-slim"]
 hwcodec = ["scrap/hwcodec"]
 vram = ["scrap/vram"]
 mediacodec = ["scrap/mediacodec"]
@@ -152,7 +154,7 @@ windows = { version = "0.61", features = [
 winreg = "0.11"
 windows-service = "0.6"
 virtual_display = { path = "libs/virtual_display" }
-remote_printer = { path = "libs/remote_printer" }
+remote_printer = { path = "libs/remote_printer", optional = true }
 impersonate_system = { git = "https://github.com/rustdesk-org/impersonate-system" }
 shared_memory = "0.12"
 tauri-winrt-notification = "0.1"

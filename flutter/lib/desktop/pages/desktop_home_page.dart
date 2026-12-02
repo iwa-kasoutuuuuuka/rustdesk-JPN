@@ -12,6 +12,7 @@ import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
+import 'package:flutter_hbb/desktop/pages/jpn_simple_home_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
@@ -59,6 +60,22 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    final useClassicUi = shouldUseJpnClassicUi(
+      isIncomingOnly: isIncomingOnly,
+      builtinClassicOpt: bind.mainGetBuildinOption(key: kOptionJpnClassicUi),
+      localClassicOpt: bind.mainGetLocalOption(key: kOptionJpnClassicUi),
+    );
+    if (!useClassicUi) {
+      return _buildBlock(
+        child: JpnSimpleHomeView(
+          helpCards: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+          onSwitchToClassicUi: () async {
+            await bind.mainSetLocalOption(key: kOptionJpnClassicUi, value: 'Y');
+            setState(() {});
+          },
+        ),
+      );
+    }
     return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,7 +237,36 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                                   ?.color
                                   ?.withOpacity(0.5)),
                         ).marginOnly(top: 5),
-                        buildPopupMenu(context)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!bind.isIncomingOnly())
+                              Tooltip(
+                                message: 'シンプル画面に戻す',
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () async {
+                                    await bind.mainSetLocalOption(
+                                        key: kOptionJpnClassicUi, value: 'N');
+                                    setState(() {});
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4.0),
+                                    child: Icon(
+                                      Icons.auto_awesome_mosaic_outlined,
+                                      size: 18,
+                                      color: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.color
+                                          ?.withOpacity(0.55),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            buildPopupMenu(context),
+                          ],
+                        )
                       ],
                     ),
                   ),

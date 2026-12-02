@@ -1,0 +1,107 @@
+import 'package:flutter_hbb/desktop/pages/jpn_simple_home_helpers.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('formatJpnSupportShareText', () {
+    test('formats ID and one-time password for Japanese chat sharing', () {
+      expect(
+        formatJpnSupportShareText(id: ' 123 456 789 ', password: ' abcd12 '),
+        'サポートID: 123 456 789\nワンタイムパスワード: abcd12',
+      );
+    });
+
+    test('omits password line when click-approval mode has no password', () {
+      expect(
+        formatJpnSupportShareText(id: '123 456 789', password: ''),
+        'サポートID: 123 456 789',
+      );
+      expect(
+        formatJpnSupportShareText(id: '123 456 789', password: '-'),
+        'サポートID: 123 456 789',
+      );
+    });
+  });
+
+  group('selectPreferredGoogleProvider', () {
+    test('prefers Google OIDC provider when multiple providers exist', () {
+      final providers = [
+        {'name': 'github'},
+        {'name': 'oidc/google'},
+        {'name': 'azure'},
+      ];
+      expect(selectPreferredGoogleProvider(providers), 'oidc/google');
+    });
+
+    test('falls back to first valid OIDC provider if Google is named custom', () {
+      final providers = [
+        {'name': 'company-sso'},
+      ];
+      expect(selectPreferredGoogleProvider(providers), 'company-sso');
+    });
+
+    test('returns null when no OIDC providers are configured', () {
+      expect(selectPreferredGoogleProvider(const []), isNull);
+    });
+  });
+
+  group('shouldUseJpnClassicUi', () {
+    test('defaults to simple Chrome-Remote-Desktop style UI', () {
+      expect(
+        shouldUseJpnClassicUi(
+          isIncomingOnly: false,
+          builtinClassicOpt: '',
+          localClassicOpt: '',
+        ),
+        isFalse,
+      );
+    });
+
+    test('allows local user toggle to override builtin preset', () {
+      expect(
+        shouldUseJpnClassicUi(
+          isIncomingOnly: false,
+          builtinClassicOpt: '',
+          localClassicOpt: 'Y',
+        ),
+        isTrue,
+      );
+      expect(
+        shouldUseJpnClassicUi(
+          isIncomingOnly: false,
+          builtinClassicOpt: 'Y',
+          localClassicOpt: 'N',
+        ),
+        isFalse,
+      );
+    });
+
+    test('keeps incoming-only compact host window intact', () {
+      expect(
+        shouldUseJpnClassicUi(
+          isIncomingOnly: true,
+          builtinClassicOpt: '',
+          localClassicOpt: 'N',
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('Home Windows 11 tunnel URL helpers', () {
+    test('detects Tailscale Funnel and Cloudflare Tunnel domains', () {
+      expect(isTunnelDomain('https://home-win11.tail1234.ts.net'), isTrue);
+      expect(isTunnelDomain('https://rd.example.jp'), isFalse);
+    });
+
+    test('extracts clean host for automatic WebSocket ID/Relay setup', () {
+      expect(
+        extractHostFromApiUrl('https://home-win11.tail1234.ts.net/'),
+        'home-win11.tail1234.ts.net',
+      );
+      expect(
+        extractHostFromApiUrl('https://home-win11.tail1234.ts.net:8443'),
+        'home-win11.tail1234.ts.net:8443',
+      );
+    });
+  });
+}

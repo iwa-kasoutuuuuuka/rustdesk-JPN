@@ -9,7 +9,7 @@ use crate::ui_session_interface::{InvokeUiSession, Session};
 use crate::{client::get_key_state, common::GrabState};
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use hbb_common::log;
-use base::message_proto::*;
+use base::{jpn_ime, message_proto::*};
 use hbb_common::SessionID;
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 use rdev::KeyCode;
@@ -177,7 +177,10 @@ pub mod client {
             GrabState::Ready => {}
             GrabState::Run => {
                 #[cfg(windows)]
-                update_grab_get_key_name(keyboard_mode);
+                {
+                    update_grab_get_key_name(keyboard_mode);
+                    jpn_ime::set_local_ime_suspended(true);
+                }
 
                 // Idempotent: if this session already owns the grab, just
                 // refresh the debounce timer (proves the session is still
@@ -296,7 +299,10 @@ pub mod client {
                 log::debug!("[grab] Wait(0x{:x}): releasing grab", session_id);
 
                 #[cfg(windows)]
-                rdev::set_get_key_unicode(false);
+                {
+                    rdev::set_get_key_unicode(false);
+                    jpn_ime::set_local_ime_suspended(false);
+                }
 
                 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
                 KEYBOARD_HOOKED.store(false, Ordering::SeqCst);
@@ -1347,10 +1353,47 @@ pub fn map_keyboard_mode(_peer: &str, event: &Event, key_event: KeyEvent) -> Vec
     if let Some(evt) = windows_peer_special_key(_peer, event) {
         return vec![evt];
     }
+    #[cfg(target_os = "windows")]
+    if let Some(evts) = windows_peer_jis_keys(_peer, event) {
+        return evts;
+    }
 
     _map_keyboard_mode(_peer, event, key_event)
         .map(|e| vec![e])
         .unwrap_or_default()
+}
+
+#[cfg(target_os = "windows")]
+fn windows_peer_jis_keys(peer: &str, event: &Event) -> Option<Vec<KeyEvent>> {
+    if peer != OS_LOWER_WINDOWS {
+        return None;
+    }
+    let down = match event.event_type {
+        EventType::KeyPress(..) => true,
+        EventType::KeyRelease(..) => false,
+        _ => return None,
+    };
+    let action = jpn_ime::classify_win_jis_key(
+        event.position_code,
+        event.platform_code as u32,
+        down,
+    )?;
+    let make_scancode_evt = |scancode: u32, is_down: bool| {
+        let mut ke = KeyEvent::new();
+        ke.mode = KeyboardMode::Map.into();
+        ke.down = is_down;
+        ke.set_chr(scancode);
+        ke
+    };
+    match action {
+        jpn_ime::JisSpecialAction::TapScancode(sc) => {
+            Some(vec![make_scancode_evt(sc, true), make_scancode_evt(sc, false)])
+        }
+        jpn_ime::JisSpecialAction::SuppressOrphanRelease => Some(Vec::new()),
+        jpn_ime::JisSpecialAction::ForwardScancode { scancode, down } => {
+            Some(vec![make_scancode_evt(scancode, down)])
+        }
+    }
 }
 
 fn windows_peer_special_key(peer: &str, event: &Event) -> Option<KeyEvent> {
@@ -1561,6 +1604,10 @@ pub fn translate_keyboard_mode(peer: &str, event: &Event, key_event: KeyEvent) -
     if let Some(evt) = windows_peer_special_key(peer, event) {
         events.push(evt);
         return events;
+    }
+    #[cfg(target_os = "windows")]
+    if let Some(jis_evts) = windows_peer_jis_keys(peer, event) {
+        return jis_evts;
     }
 
     if let Some(unicode_info) = &event.unicode {

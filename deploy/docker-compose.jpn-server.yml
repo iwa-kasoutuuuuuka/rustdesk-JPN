@@ -1,0 +1,73 @@
+# RustDesk-JPN オールインワン・サーバー構成（自宅 Windows 11 Docker Desktop ＆ 国内 Linux VPS 両対応）
+#
+# 【自宅 Windows 11（コスト0円・ポート開放不要）の場合】
+#   1. `deploy/.env.example` を `deploy/.env` にコピーし、Tailscale Funnel のドメイン (`xxxx.ts.net`) と Google OAuth キーを記入
+#   2. PowerShell で `.\deploy\start-home-win11.ps1` を実行（Docker起動 + Tailscale Funnel公開 + rustdesk-jpn.json 自動生成）
+#
+# 【独自ドメイン + VPS（または自宅ルーター 80/443/21115-21119 開放）の場合】
+#   1. `deploy/.env` で `PUBLIC_DOMAIN=rd.example.jp` と `CADDY_SITE=rd.example.jp`、`CADDY_HTTP_PORT=80`、`CADDY_HTTPS_PORT=443` を設定
+#   2. `docker compose --env-file deploy/.env -f deploy/docker-compose.jpn-server.yml up -d`
+
+services:
+  hbbs:
+    container_name: rustdesk-jpn-hbbs
+    image: rustdesk/rustdesk-server:latest
+    command: hbbs
+    volumes:
+      - ./data:/root
+    ports:
+      - "21115:21115"
+      - "21116:21116"
+      - "21116:21116/udp"
+      - "21118:21118"
+    depends_on:
+      - hbbr
+    restart: unless-stopped
+
+  hbbr:
+    container_name: rustdesk-jpn-hbbr
+    image: rustdesk/rustdesk-server:latest
+    command: hbbr
+    volumes:
+      - ./data:/root
+    ports:
+      - "21117:21117"
+      - "21119:21119"
+    restart: unless-stopped
+
+  # Google OAuth (OIDC) & マイパソコン一覧同期 API サーバー (AGPL互換 OSS)
+  rustdesk-api:
+    container_name: rustdesk-jpn-api
+    image: lejianwen/rustdesk-api:latest
+    environment:
+      - TZ=Asia/Tokyo
+      - RUSTDESK_API_LANG=ja
+      - RUSTDESK_API_RUSTDESK_ID_SERVER=${PUBLIC_DOMAIN:-localhost}
+      - RUSTDESK_API_RUSTDESK_RELAY_SERVER=${PUBLIC_DOMAIN:-localhost}
+      - RUSTDESK_API_RUSTDESK_API_SERVER=https://${PUBLIC_DOMAIN:-localhost}
+      - RUSTDESK_API_RUSTDESK_WS_HOST=wss://${PUBLIC_DOMAIN:-localhost}
+      - RUSTDESK_API_OAUTH_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - RUSTDESK_API_OAUTH_GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - ./api-data:/app/data
+      - ./data:/app/conf/data:ro
+    restart: unless-stopped
+
+  # 自動 HTTPS & WebSocket (/ws/id, /ws/relay, /api/*) 統合リバースプロキシ
+  caddy:
+    container_name: rustdesk-jpn-caddy
+    image: caddy:2-alpine
+    environment:
+      - CADDY_SITE=${CADDY_SITE:-:8080}
+    ports:
+      - "${CADDY_HTTP_PORT:-8080}:8080"
+      - "${CADDY_TLS_PORT:-8443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy-data:/data
+      - ./caddy-config:/config
+    depends_on:
+      - hbbs
+      - hbbr
+      - rustdesk-api
+    restart: unless-stopped

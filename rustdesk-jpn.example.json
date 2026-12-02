@@ -1,0 +1,10 @@
+{
+  "app_name": "RustDesk JPN",
+  "id_server": "",
+  "relay_server": "",
+  "api_server": "",
+  "key": "",
+  "lock_server": false,
+  "use_websocket": false,
+  "classic_ui": false
+}

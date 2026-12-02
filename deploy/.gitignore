@@ -1,0 +1,6 @@
+.env
+data/
+api-data/
+caddy-data/
+caddy-config/
+rustdesk-jpn.json

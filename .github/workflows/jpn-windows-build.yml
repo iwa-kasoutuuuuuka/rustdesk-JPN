@@ -1,0 +1,224 @@
+name: RustDesk-JPN Windows Slim Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      id_server:
+        description: "接続サーバー (例: home-pc.tailxxxx.ts.net または rd.example.jp:21116)"
+        required: false
+        default: ""
+      relay_server:
+        description: "中継サーバー (例: home-pc.tailxxxx.ts.net または rd.example.jp:21117)"
+        required: false
+        default: ""
+      api_server:
+        description: "Google OAuth 同期サーバー URL (例: https://home-pc.tailxxxx.ts.net)"
+        required: false
+        default: ""
+      server_key:
+        description: "hbbs 公開鍵 (id_ed25519.pub の中身)"
+        required: false
+        default: ""
+      use_websocket:
+        description: "WebSocket (wss://) モードを既定有効化 (自宅PC Tailscale Funnel / Cloudflare Tunnel 用)"
+        type: boolean
+        required: false
+        default: false
+      lock_server:
+        description: "サーバー設定を固定ロックして変更不可にする"
+        type: boolean
+        required: false
+        default: false
+  push:
+    branches:
+      - master
+      - main
+
+env:
+  CARGO_TERM_COLOR: always
+  SCITER_RUST_VERSION: "1.75"
+  LLVM_VERSION: "15.0.6"
+  FLUTTER_VERSION: "3.24.5"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
+  VERSION: "1.5.3"
+  RUSTDESK_JPN_ID_SERVER: ${{ inputs.id_server || '' }}
+  RUSTDESK_JPN_RELAY_SERVER: ${{ inputs.relay_server || '' }}
+  RUSTDESK_JPN_API_SERVER: ${{ inputs.api_server || '' }}
+  RUSTDESK_JPN_KEY: ${{ inputs.server_key || '' }}
+  RUSTDESK_JPN_USE_WEBSOCKET: ${{ inputs.use_websocket && 'Y' || '' }}
+  RUSTDESK_JPN_LOCK_SERVER: ${{ inputs.lock_server && 'Y' || '' }}
+
+jobs:
+  test-jpn-core:
+    name: Verify JPN Core & Flutter Tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Run base & enigo JPN unit tests
+        run: |
+          cargo test -p base --lib
+          cargo test -p enigo --lib
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Run Flutter JPN tests
+        working-directory: flutter
+        run: |
+          flutter pub get
+          flutter test test/jpn_simple_home_test.dart test/id_formatter_test.dart
+
+  generate-bridge:
+    needs: [test-jpn-core]
+    uses: ./.github/workflows/bridge.yml
+    with:
+      use-cache: true
+
+  build-topmost-window:
+    needs: [test-jpn-core]
+    uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
+    with:
+      upload-artifact: true
+      target: windows-2022
+      configuration: Release
+      platform: x64
+      target_version: Windows10
+
+  build-windows-jpn-exe:
+    name: Build RustDesk-JPN Windows x64 (.exe)
+    needs: [generate-bridge, build-topmost-window]
+    runs-on: windows-2022
+    steps:
+      - name: Export GitHub Actions cache environment variables
+        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
+        with:
+          script: |
+            core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
+
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          submodules: recursive
+
+      - name: Restore bridge files
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+
+      - name: Install LLVM and Clang
+        uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
+        with:
+          version: ${{ env.LLVM_VERSION }}
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with:
+          channel: "stable"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: x64
+
+      - name: Replace engine with RustDesk custom Flutter engine
+        run: |
+          flutter precache --windows
+          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
+          mv -Force windows-x64-release/* C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+
+      - name: Patch Flutter dropdown filter
+        shell: bash
+        run: |
+          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $(dirname $(dirname $(which flutter)))
+          cd $(dirname $(dirname $(which flutter)))
+          git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
+
+      - name: Get Flutter packages
+        working-directory: flutter
+        run: flutter pub get --enforce-lockfile
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.SCITER_RUST_VERSION }}
+          targets: x86_64-pc-windows-msvc
+          components: "rustfmt"
+
+      - name: Setup vcpkg with GitHub Actions binary cache
+        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+
+      - name: Restore vcpkg binary cache
+        id: vcpkg-cache
+        uses: ./.github/actions/vcpkg-cache-restore
+        with:
+          name: x86_64-pc-windows-msvc
+
+      - name: Install vcpkg dependencies
+        env:
+          VCPKG_BINARY_SOURCES: ${{ steps.vcpkg-cache.outputs.binary-sources || 'clear' }}
+          VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
+        shell: bash
+        run: |
+          $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
+
+      - name: Save vcpkg binary cache
+        uses: ./.github/actions/vcpkg-cache-save
+        with:
+          name: x86_64-pc-windows-msvc
+
+      - name: Build RustDesk-JPN Slim Windows x64
+        run: |
+          python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
+          mv ./flutter/build/windows/x64/runner/Release ./rustdesk
+          Copy-Item .\rustdesk-jpn.example.json .\rustdesk\rustdesk-jpn.example.json
+
+      - name: Download RustDeskTempTopMostWindow artifact
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: topmostwindow-artifacts-x64
+          path: "./rustdesk"
+
+      - name: Copy Runner.res for single-file portable packer
+        continue-on-error: true
+        shell: bash
+        run: |
+          runner_res=$(find . -name "Runner.res" | head -n 1)
+          if [ -n "$runner_res" ]; then
+            cp "$runner_res" ./libs/portable/Runner.res
+          fi
+
+      - name: Build single-file portable & installer executables
+        shell: bash
+        run: |
+          sed -i '/dpiAware/d' res/manifest.xml
+          pushd ./libs/portable
+          pip3 install -r requirements.txt
+          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
+          popd
+          mkdir -p ./dist-exe
+          cp ./target/release/rustdesk-portable-packer.exe ./dist-exe/rustdesk-jpn-${{ env.VERSION }}-portable.exe
+          cp ./target/release/rustdesk-portable-packer.exe ./dist-exe/rustdesk-jpn-${{ env.VERSION }}-install.exe
+          cp ./rustdesk-jpn.example.json ./dist-exe/rustdesk-jpn.example.json
+
+      - name: Upload RustDesk-JPN Single-File Executables
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: RustDesk-JPN-Windows-x64-SingleExe
+          path: ./dist-exe
+
+      - name: Upload RustDesk-JPN Unpacked Folder
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: RustDesk-JPN-Windows-x64-Folder
+          path: ./rustdesk
