@@ -3,6 +3,13 @@
 # - 独自ドメイン + VPS / ルーター443開放の場合: CADDY_SITE=rd.your-domain.jp (Let's Encrypt 自動HTTPS取得)
 
 {$CADDY_SITE::8080} {
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
 	# hbbs WebSocket ランデブー (wss://<domain>/ws/id)
 	@ws_id path /ws/id*
 	handle @ws_id {

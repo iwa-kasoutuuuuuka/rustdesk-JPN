@@ -11,12 +11,34 @@ if (-not (Test-Path $EnvFile)) {
     exit 0
 }
 
+function Get-EnvValue([string]$Key) {
+    $line = Get-Content $EnvFile | Where-Object { $_ -match "^$Key=(.*)$" } | Select-Object -First 1
+    if ($line -match "^$Key=(.*)$") {
+        return $Matches[1].Trim().Trim('"').Trim("'")
+    }
+    return ""
+}
+
+$Domain = Get-EnvValue "PUBLIC_DOMAIN"
+$ClientId = Get-EnvValue "GOOGLE_CLIENT_ID"
+$ClientSecret = Get-EnvValue "GOOGLE_CLIENT_SECRET"
+
+if ([string]::IsNullOrWhiteSpace($Domain) -or $Domain -eq "your-pc.your-tailnet.ts.net") {
+    Write-Error "deploy/.env の PUBLIC_DOMAIN に、tailscale status で確認したご自身のドメイン（例: home-pc.tail12345.ts.net）を設定してください。"
+}
+if ([string]::IsNullOrWhiteSpace($ClientId) -or [string]::IsNullOrWhiteSpace($ClientSecret)) {
+    Write-Error "deploy/.env の GOOGLE_CLIENT_ID と GOOGLE_CLIENT_SECRET を設定してください。"
+}
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    Write-Error "docker コマンドが見つかりません。Docker Desktop for Windows をインストールして起動してください。"
+}
+
 Write-Host "1. RustDesk-JPN サーバー群 (hbbs / hbbr / rustdesk-api / Caddy) を起動中..." -ForegroundColor Cyan
 docker compose --env-file $EnvFile -f (Join-Path $DeployDir "docker-compose.jpn-server.yml") up -d
 
 # 公開鍵の生成待機
 $PubKeyPath = Join-Path $DeployDir "data\id_ed25519.pub"
-for ($i = 0; $i -lt 15; $i++) {
+for ($i = 0; $i -lt 20; $i++) {
     if (Test-Path $PubKeyPath) { break }
     Start-Sleep -Seconds 1
 }
@@ -26,17 +48,13 @@ if (-not (Test-Path $PubKeyPath)) {
 }
 $PubKey = (Get-Content $PubKeyPath -Raw).Trim()
 
-# Tailscale Funnel が利用可能ならポート 8080 を自動 HTTPS (443) 公開
+# Tailscale Funnel が利用可能なら 127.0.0.1:8080 を自動 HTTPS (443) 公開
 if (Get-Command tailscale -ErrorAction SilentlyContinue) {
     Write-Host "2. Tailscale Funnel で HTTPS (443 -> localhost:8080) をバックグラウンド公開中..." -ForegroundColor Cyan
     tailscale funnel --bg 8080
 } else {
     Write-Host "2. [情報] tailscale コマンドが見つかりません。Cloudflare Tunnel またはルーター転送をご利用の場合はそのまま続行できます。" -ForegroundColor Gray
 }
-
-# .env から PUBLIC_DOMAIN を読み取り、配布用の rustdesk-jpn.json を自動出力
-$DomainLine = Get-Content $EnvFile | Where-Object { $_ -match "^PUBLIC_DOMAIN=(.+)$" } | Select-Object -First 1
-$Domain = if ($DomainLine -match "^PUBLIC_DOMAIN=(.+)$") { $Matches[1].Trim() } else { "localhost" }
 
 $ClientJson = [ordered]@{
     app_name      = "RustDesk JPN"
@@ -50,7 +68,9 @@ $ClientJson = [ordered]@{
 } | ConvertTo-Json -Depth 2
 
 $OutJsonPath = Join-Path $DeployDir "rustdesk-jpn.json"
-Set-Content -Path $OutJsonPath -Value $ClientJson -Encoding UTF8
+# Windows PowerShell 5.1 の Set-Content -Encoding UTF8 は BOM 付きになるため、BOM なし UTF-8 で出力する
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($OutJsonPath, $ClientJson + "`n", $Utf8NoBom)
 
 Write-Host ""
 Write-Host "=== セットアップ完了！ ===" -ForegroundColor Green

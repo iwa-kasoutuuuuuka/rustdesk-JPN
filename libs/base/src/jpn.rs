@@ -88,7 +88,7 @@ impl JpnEditionConfig {
     }
 
     pub fn parse_json_str(raw: &str) -> Result<Self, serde_json::Error> {
-        serde_json::from_str::<Self>(raw)
+        serde_json::from_str::<Self>(raw.trim_start_matches('\u{FEFF}'))
     }
 
     pub fn apply_env_map(&mut self, env_lookup: impl Fn(&str) -> Option<String>) {
@@ -141,6 +141,16 @@ pub fn candidate_config_paths() -> Vec<PathBuf> {
         if !appdata.is_empty() {
             paths.push(
                 Path::new(&appdata)
+                    .join("RustDesk")
+                    .join("config")
+                    .join(JPN_CONFIG_FILENAME),
+            );
+        }
+    }
+    if let Ok(programdata) = std::env::var("ProgramData") {
+        if !programdata.is_empty() {
+            paths.push(
+                Path::new(&programdata)
                     .join("RustDesk")
                     .join("config")
                     .join(JPN_CONFIG_FILENAME),
@@ -315,12 +325,7 @@ mod tests {
 
     #[test]
     fn parses_jpn_json_and_applies_env_overrides() {
-        let json = r#"{
-            "id_server": "hbbs.tokyo.example.jp:21116",
-            "relay_server": "hbbr.tokyo.example.jp:21117",
-            "api_server": "https://api.tokyo.example.jp",
-            "key": "pubkey_tokyo_123="
-        }"#;
+        let json = "\u{FEFF}{\n            \"id_server\": \"hbbs.tokyo.example.jp:21116\",\n            \"relay_server\": \"hbbr.tokyo.example.jp:21117\",\n            \"api_server\": \"https://api.tokyo.example.jp\",\n            \"key\": \"pubkey_tokyo_123=\"\n        }";
         let mut cfg = JpnEditionConfig::parse_json_str(json).unwrap();
         assert_eq!(cfg.id_server, "hbbs.tokyo.example.jp:21116");
         assert!(!cfg.lock_server);

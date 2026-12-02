@@ -1,0 +1,97 @@
+================================================================================
+RustDesk-JPN 自宅 Windows 11 PC 導入手順（コスト0円・3ステップ）
+================================================================================
+
+【事前知識】
+・常時起動している自宅の Windows 11 PC をサーバー（ID仲介・中継・Googleログイン同期）
+  として利用します。
+・Tailscale Funnel（無料）＋ WebSocket (wss://) ＋ Caddy により、
+  VPS代 0円・独自ドメイン代 0円・ルーターのポート開放不要で運用できます。
+・接続する側の PC やサポート相手の PC に Tailscale を入れる必要はありません。
+
+--------------------------------------------------------------------------------
+ステップ 1：Docker Desktop と Tailscale の準備
+--------------------------------------------------------------------------------
+1. 自宅 Windows 11 PC に以下をインストールして起動・ログインする。
+   - Docker Desktop for Windows
+     https://www.docker.com/products/docker-desktop/
+   - Tailscale（無料プラン）
+     https://tailscale.com/download
+
+2. Tailscale の管理画面で「HTTPS」と「Funnel」を有効にする。
+   - DNS 設定（HTTPS Certificates を有効化）:
+     https://login.tailscale.com/admin/dns
+   - Access Controls（Funnel の利用を許可）:
+     https://login.tailscale.com/admin/acls
+
+3. コマンドプロンプトまたは PowerShell で `tailscale status` 等を確認し、
+   自分のマシンに割り当てられたドメイン名を確認する。
+   （例: home-pc.tail12345.ts.net）
+
+--------------------------------------------------------------------------------
+ステップ 2：Google Cloud Console で OAuth クライアントを作成（無料）
+--------------------------------------------------------------------------------
+1. Google Cloud Console を開く。
+   https://console.cloud.google.com/
+
+2. 「API とサービス」→「OAuth 同意画面」を作成する。
+   - スコープは基本情報（openid / email / profile）のみ。
+   - 作成後、必ずステータスを「アプリを公開（本番環境）」に切り替える。
+     （※「テスト」のままだと登録ユーザーしかログインできず、7日で切れます）
+
+3. 「API とサービス」→「認証情報」→「認証情報を作成」→
+   「OAuth クライアント ID」（種類：ウェブ アプリケーション）を作成する。
+
+4. 「承認済みのリダイレクト URI」に以下を登録する。
+   https://<あなたのPC名>.<tailnet名>.ts.net/api/oidc/callback
+   （例: https://home-pc.tail12345.ts.net/api/oidc/callback）
+
+5. 発行された「クライアント ID」と「クライアント シークレット」を控える。
+
+--------------------------------------------------------------------------------
+ステップ 3：自宅 PC でサーバー起動 ＆ クライアント設定ファイルを生成
+--------------------------------------------------------------------------------
+1. PowerShell を開き、`e:\RustDeckJPN` へ移動して設定ファイルを作成する。
+
+   cd e:\RustDeckJPN
+   Copy-Item .\deploy\.env.example .\deploy\.env
+   notepad .\deploy\.env
+
+2. 開いた `deploy\.env` に以下の3つを記入して保存する。
+   - PUBLIC_DOMAIN=（ステップ1で確認した .ts.net ドメイン）
+   - GOOGLE_CLIENT_ID=（ステップ2で取得したクライアント ID）
+   - GOOGLE_CLIENT_SECRET=（ステップ2で取得したクライアント シークレット）
+
+3. ワンクリック起動スクリプトを実行する。
+
+   .\deploy\start-home-win11.ps1
+
+   ※ このスクリプトにより以下が自動実行されます：
+      ・hbbs / hbbr / rustdesk-api / Caddy の Docker コンテナ起動
+      ・`tailscale funnel --bg 8080` による HTTPS (443) 公開
+      ・配布用設定ファイル `deploy\rustdesk-jpn.json` の自動生成
+
+4. 実行ファイルの取得と配置
+   - GitHub Actions（https://github.com/iwa-kasoutuuuuuka/rustdesk-JPN/actions）の
+     「RustDesk-JPN Windows Slim Build」からビルド済み `.exe` をダウンロードする。
+   - ダウンロードした `.exe` と同じフォルダに `deploy\rustdesk-jpn.json` を置くだけで、
+     設定ゼロ・Google ログイン対応の状態で起動できます。
+   - （または GitHub Actions の「Run workflow」実行時にドメインと公開鍵を入力すると、
+     設定ファイル同梱不要の 1 ファイル `.exe` としてビルドできます）
+
+--------------------------------------------------------------------------------
+【補足】iPad・他PCからアプリ不要・ブラウザ（Google Chrome / Safari）で操作する
+--------------------------------------------------------------------------------
+・サーバー起動後、iPad の Google Chrome（または Safari）で以下の URL を開くだけで、
+  アプリをインストールせずに Google ログイン＆リモート操作ができます。
+  （PC / Android 版 Chrome でも同じ URL で利用できます）
+
+   https://<あなたのPC名>.<tailnet名>.ts.net/webclient/
+   （改良版 UI を試す場合: https://<あなたのPC名>.<tailnet名>.ts.net/webclient2/）
+
+・ポイント:
+  - 日本の iPadOS では Chrome / Safari とも同じ WebKit エンジンで動作します。
+    普段 Chrome で Google アカウントにログインしていれば認証がスムーズです。
+  - 映像表示（WebCodecs）のため、iPadOS 16.4 以降を推奨します。
+  - 映像が出にくい場合は、接続時の映像コーデックを H.264 にするか /webclient2/ をご利用ください。
+================================================================================

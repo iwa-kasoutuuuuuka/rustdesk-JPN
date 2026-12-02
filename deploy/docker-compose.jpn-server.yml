@@ -5,21 +5,22 @@
 #   2. PowerShell で `.\deploy\start-home-win11.ps1` を実行（Docker起動 + Tailscale Funnel公開 + rustdesk-jpn.json 自動生成）
 #
 # 【独自ドメイン + VPS（または自宅ルーター 80/443/21115-21119 開放）の場合】
-#   1. `deploy/.env` で `PUBLIC_DOMAIN=rd.example.jp` と `CADDY_SITE=rd.example.jp`、`CADDY_HTTP_PORT=80`、`CADDY_HTTPS_PORT=443` を設定
+#   1. `deploy/.env` で `BIND_ADDR=0.0.0.0`, `PUBLIC_DOMAIN=rd.example.jp`, `CADDY_SITE=rd.example.jp`, `CADDY_HTTP_PORT=80`, `CADDY_TLS_PORT=443` を設定
 #   2. `docker compose --env-file deploy/.env -f deploy/docker-compose.jpn-server.yml up -d`
 
 services:
   hbbs:
     container_name: rustdesk-jpn-hbbs
     image: rustdesk/rustdesk-server:latest
-    command: hbbs
+    # `-k _` により、正しい公開鍵を持つ自分のクライアント以外の不正利用(タダ乗り)を拒否
+    command: hbbs -k _
     volumes:
       - ./data:/root
     ports:
-      - "21115:21115"
-      - "21116:21116"
-      - "21116:21116/udp"
-      - "21118:21118"
+      - "${DIRECT_BIND_ADDR:-127.0.0.1}:21115:21115"
+      - "${DIRECT_BIND_ADDR:-127.0.0.1}:21116:21116"
+      - "${DIRECT_BIND_ADDR:-127.0.0.1}:21116:21116/udp"
+      - "127.0.0.1:21118:21118"
     depends_on:
       - hbbr
     restart: unless-stopped
@@ -27,12 +28,13 @@ services:
   hbbr:
     container_name: rustdesk-jpn-hbbr
     image: rustdesk/rustdesk-server:latest
-    command: hbbr
+    # `-k _` により、正しい公開鍵を持つクライアント以外の中継トラフィックを拒否
+    command: hbbr -k _
     volumes:
       - ./data:/root
     ports:
-      - "21117:21117"
-      - "21119:21119"
+      - "${DIRECT_BIND_ADDR:-127.0.0.1}:21117:21117"
+      - "127.0.0.1:21119:21119"
     restart: unless-stopped
 
   # Google OAuth (OIDC) & マイパソコン一覧同期 API サーバー (AGPL互換 OSS)
@@ -46,6 +48,7 @@ services:
       - RUSTDESK_API_RUSTDESK_RELAY_SERVER=${PUBLIC_DOMAIN:-localhost}
       - RUSTDESK_API_RUSTDESK_API_SERVER=https://${PUBLIC_DOMAIN:-localhost}
       - RUSTDESK_API_RUSTDESK_WS_HOST=wss://${PUBLIC_DOMAIN:-localhost}
+      - RUSTDESK_API_APP_WEB_CLIENT=1
       - RUSTDESK_API_OAUTH_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
       - RUSTDESK_API_OAUTH_GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
     volumes:
@@ -60,8 +63,8 @@ services:
     environment:
       - CADDY_SITE=${CADDY_SITE:-:8080}
     ports:
-      - "${CADDY_HTTP_PORT:-8080}:8080"
-      - "${CADDY_TLS_PORT:-8443}:443"
+      - "${CADDY_BIND_ADDR:-127.0.0.1}:${CADDY_HTTP_PORT:-8080}:8080"
+      - "${CADDY_BIND_ADDR:-127.0.0.1}:${CADDY_TLS_PORT:-8443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy-data:/data

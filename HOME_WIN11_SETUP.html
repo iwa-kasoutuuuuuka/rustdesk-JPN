@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RustDesk-JPN 自宅 Windows 11 PC 導入手順ガイド</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --border: #e5e7eb;
+      --code-bg: #111827;
+      --code-text: #f9fafb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Yu Gothic UI", "Meiryo", "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1d4ed8 0%, #0f766e 100%);
+      color: #ffffff;
+      padding: 32px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.18);
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      letter-spacing: 0.02em;
+    }
+
+    header p {
+      margin: 0;
+      opacity: 0.92;
+      font-size: 15px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #111827;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .flow-wrap {
+      overflow-x: auto;
+      padding: 8px 0;
+    }
+
+    svg.flowchart {
+      width: 100%;
+      min-width: 760px;
+      height: auto;
+      display: block;
+    }
+
+    .note {
+      background: var(--primary-soft);
+      border-left: 4px solid var(--primary);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+
+    .warn {
+      background: var(--warn-soft);
+      border-left: 4px solid var(--warn);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+
+    .success {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+
+    ol, ul {
+      padding-left: 22px;
+      margin: 10px 0;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px 18px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13.5px;
+      line-height: 1.55;
+      margin: 12px 0;
+    }
+
+    code {
+      background: #eef2ff;
+      color: #1e40af;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.92em;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .mini-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #fafafa;
+    }
+
+    .mini-box h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: #111827;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 28px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>RustDesk-JPN 自宅 Windows 11 PC 導入手順ガイド</h1>
+      <p>常時起動の自宅 PC をサーバーにして、Google ログイン＆日本語完全対応リモートデスクトップを無料で構築する手順</p>
+      <div class="badges">
+        <span class="badge">VPS・ドメイン代 0円</span>
+        <span class="badge">ルーターポート開放不要</span>
+        <span class="badge">Google アカウント同期対応</span>
+        <span class="badge">JIS配列・IME二重変換防止</span>
+      </div>
+    </header>
+
+    <!-- フロー図セクション -->
+    <section class="card">
+      <h2>導入全体フロー図（準備から運用開始まで）</h2>
+      <div class="flow-wrap">
+        <svg class="flowchart" viewBox="0 0 920 390" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+            </marker>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+            </marker>
+          </defs>
+
+          <!-- 背景セクションラベル -->
+          <rect x="10" y="10" width="900" height="170" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 4"/>
+          <text x="26" y="34" font-size="13" font-weight="700" fill="#475569">導入作業フロー（初回セットアップ 3ステップ ＋ アプリ取得）</text>
+
+          <!-- Step 1 -->
+          <rect x="26" y="52" width="190" height="106" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="40" y="76" font-size="12" font-weight="700" fill="#1d4ed8">STEP 1：自宅PC下準備</text>
+          <text x="40" y="98" font-size="12" fill="#1e293b">1. Docker Desktop 導入</text>
+          <text x="40" y="117" font-size="12" fill="#1e293b">2. Tailscale (HTTPS/Funnel)</text>
+          <text x="40" y="136" font-size="12" font-weight="600" fill="#0f766e">→ *.ts.net ドメイン取得</text>
+
+          <line x1="216" y1="105" x2="248" y2="105" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Step 2 -->
+          <rect x="252" y="52" width="200" height="106" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="266" y="76" font-size="12" font-weight="700" fill="#1d4ed8">STEP 2：Google OAuth</text>
+          <text x="266" y="98" font-size="12" fill="#1e293b">1. 同意画面を「公開」に設定</text>
+          <text x="266" y="117" font-size="12" fill="#1e293b">2. /api/oidc/callback 登録</text>
+          <text x="266" y="136" font-size="12" font-weight="600" fill="#0f766e">→ Client ID / Secret 発行</text>
+
+          <line x1="452" y1="105" x2="484" y2="105" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Step 3 -->
+          <rect x="488" y="52" width="200" height="106" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+          <text x="502" y="76" font-size="12" font-weight="700" fill="#0f766e">STEP 3：サーバー起動</text>
+          <text x="502" y="98" font-size="12" fill="#1e293b">1. deploy/.env に3項目記入</text>
+          <text x="502" y="117" font-size="12" fill="#1e293b">2. start-home-win11.ps1 実行</text>
+          <text x="502" y="136" font-size="12" font-weight="600" fill="#0f766e">→ rustdesk-jpn.json 自動生成</text>
+
+          <line x1="688" y1="105" x2="720" y2="105" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Step 4 -->
+          <rect x="724" y="52" width="170" height="106" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+          <text x="738" y="76" font-size="12" font-weight="700" fill="#b45309">アプリ取得・配布</text>
+          <text x="738" y="98" font-size="12" fill="#1e293b">Actions から .exe 取得</text>
+          <text x="738" y="117" font-size="12" fill="#1e293b">json と同フォルダに配置</text>
+          <text x="738" y="136" font-size="12" font-weight="600" fill="#b45309">→ 設定ゼロで運用開始！</text>
+
+          <!-- 通信アーキテクチャ図 -->
+          <rect x="10" y="200" width="900" height="180" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 4"/>
+          <text x="26" y="224" font-size="13" font-weight="700" fill="#475569">運用時の通信フロー（接続先・相手PCは Tailscale 不要でアクセス可能）</text>
+
+          <!-- 外出先 / 相手PC -->
+          <rect x="26" y="246" width="210" height="112" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
+          <text x="42" y="270" font-size="13" font-weight="700" fill="#0f172a">操作側 / 相手側 PC</text>
+          <text x="42" y="292" font-size="12" fill="#334155">・rustdesk.exe を起動</text>
+          <text x="42" y="311" font-size="12" fill="#334155">・Google でログイン</text>
+          <text x="42" y="330" font-size="12" fill="#334155">・Tailscale インストール不要</text>
+          <text x="42" y="348" font-size="11.5" font-weight="600" fill="#2563eb">HTTPS / WSS (443番のみ)</text>
+
+          <line x1="236" y1="302" x2="294" y2="302" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+          <text x="242" y="292" font-size="11" font-weight="700" fill="#2563eb">443</text>
+
+          <!-- Tailscale Funnel -->
+          <rect x="298" y="256" width="160" height="92" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+          <text x="314" y="280" font-size="12.5" font-weight="700" fill="#1d4ed8">Tailscale Funnel</text>
+          <text x="314" y="300" font-size="11.5" fill="#1e293b">無料 SSL 終端 (443)</text>
+          <text x="314" y="318" font-size="11.5" fill="#1e293b">ポート開放なしで中継</text>
+          <text x="314" y="336" font-size="11" fill="#0f766e">→ localhost:8080 へ転送</text>
+
+          <line x1="458" y1="302" x2="500" y2="302" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Caddy -->
+          <rect x="504" y="256" width="150" height="92" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+          <text x="520" y="280" font-size="12.5" font-weight="700" fill="#0f766e">Caddy (8080)</text>
+          <text x="520" y="300" font-size="11.5" fill="#1e293b">パスに応じて自動振分</text>
+          <text x="520" y="318" font-size="11" fill="#334155">/api/* → API (21114)</text>
+          <text x="520" y="336" font-size="11" fill="#334155">/ws/* → hbbs / hbbr</text>
+
+          <line x1="654" y1="274" x2="696" y2="262" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <line x1="654" y1="302" x2="696" y2="302" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <line x1="654" y1="330" x2="696" y2="342" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <!-- 自宅 Windows 11 Docker コンテナ群 -->
+          <rect x="700" y="240" width="194" height="36" rx="7" fill="#ffffff" stroke="#0f766e"/>
+          <text x="712" y="263" font-size="11.5" font-weight="600" fill="#0f172a">rustdesk-api (Google認証/同期)</text>
+
+          <rect x="700" y="284" width="194" height="36" rx="7" fill="#ffffff" stroke="#0f766e"/>
+          <text x="712" y="307" font-size="11.5" font-weight="600" fill="#0f172a">hbbs (ID仲介・WS 21118)</text>
+
+          <rect x="700" y="328" width="194" height="36" rx="7" fill="#ffffff" stroke="#0f766e"/>
+          <text x="712" y="351" font-size="11.5" font-weight="600" fill="#0f172a">hbbr (リレー中継・WS 21119)</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- STEP 1 -->
+    <section class="card">
+      <h2><span class="step-num">1</span>自宅 Windows 11 PC の下準備（Docker &amp; Tailscale）</h2>
+      <div class="grid-2" style="margin-bottom: 14px;">
+        <div class="mini-box">
+          <h3>Docker Desktop for Windows とは？</h3>
+          <p style="font-size:13.5px; margin:0;">
+            リモートデスクトップの裏側で動く <strong>4つのサーバー機能（ID仲介・中継・Googleログイン同期・通信振り分け）</strong> を、Windows 環境を汚さずにワンコマンドでまとめて起動・管理するためのソフトです。
+          </p>
+        </div>
+        <div class="mini-box">
+          <h3>Tailscale（無料プラン）とは？</h3>
+          <p style="font-size:13.5px; margin:0;">
+            ルーターのポート開放やドメイン購入なしで、自宅 PC に <strong>無料の SSL 証明書付き公開 URL（<code>*.ts.net</code>）</strong> を発行し、外出先から安全に繋げるトンネルツールです。<strong>Google アカウント等で自宅 PC 側だけ無料アカウント作成が必要</strong>ですが、相手側 PC にはインストール不要です。
+          </p>
+        </div>
+      </div>
+      <ol>
+        <li>自宅の常時起動 Windows 11 PC に以下の2つをインストールし、起動・ログインします。
+          <ul>
+            <li><a href="https://www.docker.com/products/docker-desktop/" target="_blank" rel="noopener">Docker Desktop for Windows</a>（起動後、画面右下のクジラアイコンが稼働中になるまで待機）</li>
+            <li><a href="https://tailscale.com/download" target="_blank" rel="noopener">Tailscale（無料プラン）</a>（お持ちの Google アカウント等でサインアップ・ログイン）</li>
+          </ul>
+        </li>
+        <li>Tailscale の Web 管理画面で <strong>HTTPS</strong> と <strong>Funnel</strong> を有効化します。
+          <ul>
+            <li><a href="https://login.tailscale.com/admin/dns" target="_blank" rel="noopener">DNS 設定</a> → <strong>Enable HTTPS</strong>（HTTPS Certificates）をオン</li>
+            <li><a href="https://login.tailscale.com/admin/acls" target="_blank" rel="noopener">Access Controls</a> → Funnel が許可されていることを確認</li>
+          </ul>
+        </li>
+        <li>PowerShell 等で <code>tailscale status</code> を実行し、この PC の公開ドメイン名（例: <code>home-pc.tail12345.ts.net</code>）を控えます。</li>
+      </ol>
+      <div class="note">
+        <strong>ポイント：</strong> 相手側の PC や外出先の PC に Tailscale をインストールする必要はありません。Tailscale が必要なのは<strong>サーバー兼用の自宅 Windows 11 PC だけ</strong>です。
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="card">
+      <h2><span class="step-num">2</span>Google Cloud Console で OAuth クライアントを作成（無料）</h2>
+      <ol>
+        <li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> を開き、プロジェクトを選択（または新規作成）します。</li>
+        <li>「API とサービス」→「OAuth 同意画面」を作成します。
+          <ul>
+            <li>スコープは基本情報（<code>openid</code>, <code>email</code>, <code>profile</code>）のみを選択します。</li>
+          </ul>
+        </li>
+        <li>「API とサービス」→「認証情報」→「認証情報を作成」→ <strong>「OAuth クライアント ID」</strong>（種類：<strong>ウェブ アプリケーション</strong>）を作成します。</li>
+        <li><strong>承認済みのリダイレクト URI</strong> に以下を登録します（ドメイン部分はステップ1で確認したものに置換）。</li>
+      </ol>
+      <pre><code>https://&lt;あなたのPC名&gt;.&lt;tailnet名&gt;.ts.net/api/oidc/callback</code></pre>
+      <ol start="5">
+        <li>発行された <strong>クライアント ID</strong>（<code>GOOGLE_CLIENT_ID</code>）と <strong>クライアント シークレット</strong>（<code>GOOGLE_CLIENT_SECRET</code>）を控えます。</li>
+      </ol>
+      <div class="warn">
+        <strong>重要：</strong> OAuth 同意画面の公開ステータスが「テスト」のままだと、事前登録したテストユーザーしかログインできず7日で期限切れになります。作成後、必ず<strong>「アプリを公開（本番環境）」</strong>に切り替えてください（基本スコープのみなら審査なしで即時公開できます）。
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="card">
+      <h2><span class="step-num">3</span>自宅 PC でサーバー起動 ＆ 設定ファイル自動生成</h2>
+      <ol>
+        <li>PowerShell を開き、<code>e:\RustDeckJPN</code> へ移動して環境設定ファイル <code>deploy\.env</code> を作成します。</li>
+      </ol>
+      <pre><code>cd e:\RustDeckJPN
+Copy-Item .\deploy\.env.example .\deploy\.env
+notepad .\deploy\.env</code></pre>
+      <ol start="2">
+        <li>メモ帳で開いた <code>deploy\.env</code> の以下 3 行を書き換えて保存します。</li>
+      </ol>
+      <pre><code>PUBLIC_DOMAIN=home-pc.tail12345.ts.net
+GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-xxxx</code></pre>
+      <ol start="3">
+        <li>ワンクリック起動スクリプトを実行します。</li>
+      </ol>
+      <pre><code>.\deploy\start-home-win11.ps1</code></pre>
+      <div class="success">
+        <strong>自動で行われる処理：</strong><br>
+        ① <code>hbbs</code> / <code>hbbr</code> / <code>rustdesk-api</code> / <code>Caddy</code> の Docker コンテナ起動<br>
+        ② <code>tailscale funnel --bg 8080</code> による外部向け HTTPS (443番) 公開<br>
+        ③ 公開鍵の取得と、配布用設定ファイル <strong><code>deploy\rustdesk-jpn.json</code></strong> の自動生成
+      </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="card">
+      <h2><span class="step-num">4</span>Windows アプリ（.exe）の取得と使い始め方</h2>
+      <p>ビルドは GitHub Actions 上で実行できます。<a href="https://github.com/iwa-kasoutuuuuuka/rustdesk-JPN/actions" target="_blank" rel="noopener">GitHub Actions ページ</a> の <strong>「RustDesk-JPN Windows Slim Build」</strong> から最新ビルドの Artifacts（<code>RustDesk-JPN-Windows-x64-SingleExe</code>）をダウンロードしてください。</p>
+      <div class="grid-2">
+        <div class="mini-box">
+          <h3>パターン A：設定ファイル同梱で使う（手軽）</h3>
+          <p style="font-size:13.5px; margin:0;">ダウンロードした <code>rustdesk-jpn-1.5.3-portable.exe</code>（または <code>install.exe</code>）と同じフォルダに、ステップ3で生成された <code>deploy\rustdesk-jpn.json</code> を置くだけで即利用できます。</p>
+        </div>
+        <div class="mini-box">
+          <h3>パターン B：1ファイル .exe に埋め込む（配布向け）</h3>
+          <p style="font-size:13.5px; margin:0;">GitHub Actions の <strong>Run workflow</strong> を手動実行し、フォームに <code>id_server</code> / <code>api_server</code> / <code>server_key</code> と <code>use_websocket: true</code> を入力すると、<code>json</code> 不要の 1 ファイル <code>.exe</code> を生成できます。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 5 / ブラウザ操作 -->
+    <section class="card">
+      <h2><span class="step-num">5</span>iPad・ブラウザからアプリ不要で操作する（Chrome / Safari）</h2>
+      <p>サーバーを起動した状態であれば、iPad や他の PC にアプリをインストールしなくても、<strong>Google Chrome</strong>（または Safari）から直接操作できます。</p>
+      <pre><code>https://&lt;あなたのPC名&gt;.&lt;tailnet名&gt;.ts.net/webclient/
+（改良版 UI を試す場合: https://&lt;あなたのPC名&gt;.&lt;tailnet名&gt;.ts.net/webclient2/）</code></pre>
+      <ul>
+        <li><strong>Google Chrome でも利用可能：</strong> 日本の iPadOS では Chrome / Safari ともに同じ WebKit エンジンを使用するため、同じ手順で動作します。普段 Chrome で Google アカウントにログインしていれば認証がスムーズです（PC / Android 版 Chrome でも同じ URL で利用できます）。</li>
+        <li><strong>推奨環境：</strong> 映像表示（WebCodecs）のため <strong>iPadOS 16.4 以降</strong> を推奨します。</li>
+      </ul>
+      <div class="note">
+        <strong>映像が出にくい場合：</strong> 接続時の映像コーデックを <strong>H.264</strong> に変更するか、<code>/webclient2/</code> をご利用ください。
+      </div>
+    </section>
+
+    <footer>
+      RustDesk-JPN（AGPL-3.0）— 日本語特化・Google ログイン対応リモートデスクトップ
+    </footer>
+  </div>
+</body>
+</html>
