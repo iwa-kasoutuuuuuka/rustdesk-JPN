@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "rustdesk-jpn-ops": {
+      "command": "python",
+      "args": [
+        "e:/RustDeckJPN/deploy/mcp/rustdesk_jpn_mcp.py"
+      ]
+    }
+  }
+}

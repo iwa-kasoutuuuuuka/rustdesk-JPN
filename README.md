@@ -193,6 +193,34 @@ python build.py --flutter --hwcodec
 
 ---
 
+## MCP（AI エージェント連携：自宅サーバー運用・Wake-on-LAN）
+
+Antigravity や Claude Desktop などの MCP クライアントから、自宅サーバーの状態確認・診断・バックアップ・Wake-on-LAN を実行できるローカル専用（`stdio`）のゼロ依存 Python MCP サーバーを同梱しています（[`deploy/mcp/rustdesk_jpn_mcp.py`](deploy/mcp/rustdesk_jpn_mcp.py)）。
+
+| 提供ツール | 機能 | 安全設計 |
+| :--- | :--- | :--- |
+| `get_server_info` | 公開ドメイン・WebClient URL・鍵分離・OAuth 設定有無の確認 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` 等は絶対に返却しない |
+| `check_server_health` | [`deploy/check-home-win11.ps1`](deploy/check-home-win11.ps1) によるヘルス＆セキュリティ診断 | `shell=False` 固定、読み取り専用診断 |
+| `list_containers` | `rustdesk-jpn-*` コンテナの稼働一覧取得 | 固定引数 `docker ps` のみ実行 |
+| `run_backup` | `deploy/data`（鍵）と `deploy/api-data`（DB）の ZIP 退避 | `.env` シークレットを含む `-IncludeEnv` はあえて付与しない |
+| `send_wol` | 指定 MAC アドレスへの Wake-on-LAN マジックパケット送信 | MAC アドレス（16 進 12 桁）と IPv4 アドレスを厳格検証 |
+
+### 登録例（[`deploy/mcp/mcp_config.example.json`](deploy/mcp/mcp_config.example.json)）
+お使いの MCP 設定ファイル（例: `~/.gemini/config/mcp_config.json`）に以下を追記します（Python 3 のみで動作し、追加パッケージ不要です）：
+
+```json
+{
+  "mcpServers": {
+    "rustdesk-jpn-ops": {
+      "command": "python",
+      "args": ["e:/RustDeckJPN/deploy/mcp/rustdesk_jpn_mcp.py"]
+    }
+  }
+}
+```
+
+---
+
 ## ディレクトリ構成（主要箇所）
 
 - `src/` — Rust クライアント本体・セッション制御・キーボードフック（`src/keyboard.rs`）・日本語辞書（`src/lang/ja.rs`）
@@ -202,6 +230,7 @@ python build.py --flutter --hwcodec
 - `flutter/lib/desktop/widgets/remote_toolbar.dart` — 接続中ツールバー（ワンクリック画面拡大プリセット・日本語画質メニュー・ローカル IME 自動オフ切替）
 - `deploy/docker-compose.jpn-server.yml` / `deploy/Caddyfile` — 自宅 Windows 11 ＆ VPS 両対応サーバー構成（Tailscale Funnel + WebClient + Caddy セキュリティヘッダー/圧縮）
 - `deploy/start-home-win11.ps1` / `install-autostart-win11.ps1` / `check-home-win11.ps1` / `backup-home-win11.ps1` — 自宅 Windows 11 向け起動・自動起動登録・診断・バックアップスクリプト
+- `deploy/mcp/rustdesk_jpn_mcp.py` — 自宅サーバー運用・Wake-on-LAN 対応ローカル MCP サーバー（`stdio`）
 - `HOME_WIN11_SETUP.html` / `HOME_WIN11_SETUP.txt` — 自宅 Windows 11 ゼロコスト構築＆ iPad Chrome 操作ガイド
 
 ---
