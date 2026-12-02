@@ -1866,8 +1866,55 @@ class _DisplayMenuState extends State<_DisplayMenu> {
             if (!isCustomSelected) Divider(),
             _customControlsIfCustomSelected(
                 onChanged: (v) => customPercent.value = v),
+            Divider(),
+            _jpnZoomQuickPresets(customPercent),
           ]);
         });
+  }
+
+  Widget _jpnZoomQuickPresets(RxInt customPercent) {
+    Future<void> applyPreset(int? percent) async {
+      _menuDismissCallback(ffi);
+      if (percent == null) {
+        await bind.sessionSetViewStyle(
+            sessionId: ffi.sessionId, value: kRemoteViewStyleAdaptive);
+      } else {
+        await bind.sessionSetFlutterOption(
+            sessionId: ffi.sessionId,
+            k: kCustomScalePercentKey,
+            v: percent.toString());
+        await bind.sessionSetViewStyle(
+            sessionId: ffi.sessionId, value: kRemoteViewStyleCustom);
+        customPercent.value = percent;
+      }
+      await ffi.canvasModel.updateViewStyle();
+    }
+
+    Widget presetBtn(String label, VoidCallback onTap) {
+      return TextButton(
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          minimumSize: const Size(0, 28),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        onPressed: onTap,
+        child: Text(label, style: const TextStyle(fontSize: 12)),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          presetBtn('画面に合わせる', () => applyPreset(null)),
+          presetBtn('100%', () => applyPreset(100)),
+          presetBtn('125%', () => applyPreset(125)),
+          presetBtn('150%', () => applyPreset(150)),
+        ],
+      ),
+    );
   }
 
   Widget _customControlsIfCustomSelected({ValueChanged<int>? onChanged}) {
@@ -1975,6 +2022,21 @@ class _DisplayMenuState extends State<_DisplayMenu> {
         future: toolbarImageQuality(context, widget.id, widget.ffi),
         hasData: (data) {
           final v = data as List<TRadioMenu<String>>;
+          final isJa = translate('Image Quality') == '画質';
+          Widget qualityLabel(TRadioMenu<String> e) {
+            if (!isJa) return e.child;
+            switch (e.value) {
+              case kRemoteImageQualityBest:
+                return const Text('文字くっきり（高画質）');
+              case kRemoteImageQualityBalanced:
+                return const Text('バランス（標準）');
+              case kRemoteImageQualityLow:
+                return const Text('動きなめらか・省データ');
+              default:
+                return e.child;
+            }
+          }
+
           return _SubmenuButton(
             ffi: widget.ffi,
             child: Text(translate('Image Quality')),
@@ -1983,7 +2045,7 @@ class _DisplayMenuState extends State<_DisplayMenu> {
                     value: e.value,
                     groupValue: e.groupValue,
                     onChanged: e.onChanged,
-                    child: e.child,
+                    child: qualityLabel(e),
                     ffi: ffi))
                 .toList(),
           );
@@ -2595,9 +2657,29 @@ class _KeyboardMenu extends StatelessWidget {
                 showMyCursor(),
               Divider(),
               ...toolbarToggles(),
+              jpnLocalImeToggle(),
               ...mouseSpeed(),
               ...mobileActions(),
             ]);
+  }
+
+  Widget jpnLocalImeToggle() {
+    final enabled = !ffi.ffiModel.viewOnly;
+    final opt = bind.mainGetLocalOption(key: 'jpn-auto-disable-local-ime');
+    return CkbMenuButton(
+      value: opt != 'N',
+      onChanged: enabled
+          ? (v) async {
+              if (v == null) return;
+              await bind.mainSetLocalOption(
+                key: 'jpn-auto-disable-local-ime',
+                value: v ? 'Y' : 'N',
+              );
+            }
+          : null,
+      ffi: ffi,
+      child: const Text('ローカル IME 自動オフ（JIS 最適化）'),
+    );
   }
 
   mouseSpeed() {

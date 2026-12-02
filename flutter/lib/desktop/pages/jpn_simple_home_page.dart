@@ -20,6 +20,7 @@ import 'package:flutter_hbb/models/user_model.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'jpn_simple_home_helpers.dart';
@@ -51,6 +52,7 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
   bool _googleAuthPolling = false;
   String _googleAuthStatus = '';
   String _googleAuthUrl = '';
+  String _serverStatusLabel = '公開サーバー（未設定）';
   Timer? _oidcPollTimer;
 
   @override
@@ -58,6 +60,7 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
     super.initState();
     hideAbTagsPanel.value = true;
     _refreshPermanentPasswordStatus();
+    _refreshServerStatusLabel();
   }
 
   @override
@@ -75,6 +78,107 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
         _permanentPasswordSet = res == 'true';
       });
     }
+  }
+
+  Future<void> _refreshServerStatusLabel() async {
+    final api = await bind.mainGetOption(key: 'api-server');
+    final ws = await bind.mainGetOption(key: 'allow-websocket');
+    if (!mounted) return;
+    setState(() {
+      _serverStatusLabel = formatJpnServerStatusLabel(
+        apiServer: api,
+        useWebsocket: ws == 'Y',
+      );
+    });
+  }
+
+  Future<void> _showWebClientQrDialog() async {
+    final api = await bind.mainGetOption(key: 'api-server');
+    if (!mounted) return;
+    final webUrl = buildWebClientUrl(api);
+    if (webUrl == null) {
+      showToast('先に同期サーバーを設定してください');
+      await _showGoogleServerSetupGuide();
+      return;
+    }
+
+    await gFFI.dialogManager.show((setDialogState, close, context) {
+      return CustomAlertDialog(
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.qr_code_2_rounded, size: 22),
+            SizedBox(width: 8),
+            Text('iPad / ブラウザから接続 (Web クライアント)'),
+          ],
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 340, maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'iPad のカメラで下の QR コードを読み取ると、アプリを入れずに Chrome / Safari から接続できます。',
+                style: TextStyle(fontSize: 13, height: 1.45),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade300),
+                ),
+                child: QrImageView(
+                  data: webUrl,
+                  version: QrVersions.auto,
+                  size: 200,
+                  gapless: false,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SelectableText(
+                webUrl,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: MyTheme.accent,
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          dialogButton(
+            'Close',
+            onPressed: close,
+            isOutline: true,
+          ),
+          dialogButton(
+            'URL をコピー',
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: webUrl));
+              showToast(translate('Copied'));
+            },
+            isOutline: true,
+          ),
+          dialogButton(
+            'ブラウザで開く',
+            onPressed: () {
+              final parsed = Uri.tryParse(webUrl);
+              if (parsed != null && isSafeHttpUrl(webUrl)) {
+                unawaited(
+                    launchUrl(parsed, mode: LaunchMode.externalApplication));
+              }
+            },
+          ),
+        ],
+        onCancel: close,
+      );
+    });
   }
 
   Future<void> _startGoogleLogin() async {
@@ -249,6 +353,7 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
         if (keyCtrl.text.trim().isNotEmpty) {
           await bind.mainSetOption(key: 'key', value: keyCtrl.text.trim());
         }
+        unawaited(_refreshServerStatusLabel());
         close();
         await _startGoogleLogin();
       }
@@ -400,7 +505,28 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
             const Divider(height: 1),
             Container(
               color: surfaceColor,
-              child: const OnlineStatusWidget(),
+              padding: const EdgeInsets.only(right: 16),
+              child: Row(
+                children: [
+                  const Expanded(child: OnlineStatusWidget()),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: MyTheme.accent.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      _serverStatusLabel,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: MyTheme.accent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -433,6 +559,13 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
           const Spacer(),
           if (!bind.isDisableAccount()) _buildAccountHeaderAction(context),
           const SizedBox(width: 8),
+          Tooltip(
+            message: 'iPad / ブラウザ接続 (QRコード)',
+            child: IconButton(
+              icon: const Icon(Icons.qr_code_2_rounded, size: 20),
+              onPressed: _showWebClientQrDialog,
+            ),
+          ),
           Tooltip(
             message: '従来の詳細画面に切り替え',
             child: IconButton(
@@ -1026,6 +1159,27 @@ class _JpnSimpleHomeViewState extends State<JpnSimpleHomeView> {
                   onPressed: () => _connectToSupportPeer(isFileTransfer: true),
                   icon: const Icon(Icons.folder_open_rounded, size: 18),
                   label: const Text('ファイル送受信'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: '相手のパソコンに Wake-on-LAN (電源オン) 信号を送信',
+                child: SizedBox(
+                  height: 40,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      final id = _remoteIdController.id.trim();
+                      if (id.isEmpty) {
+                        _remoteIdFocus.requestFocus();
+                        showToast('電源オンする相手の ID を入力してください');
+                        return;
+                      }
+                      bind.mainWol(id: id);
+                      showToast('Wake-on-LAN 信号（電源オン）を送信しました');
+                    },
+                    icon: const Icon(Icons.power_settings_new_rounded, size: 18),
+                    label: const Text('電源オン'),
+                  ),
                 ),
               ),
             ],

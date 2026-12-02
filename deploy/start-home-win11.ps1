@@ -1,6 +1,10 @@
 ﻿# 自宅 Windows 11 常時起動PC向け ワンクリック起動スクリプト
 # 事前準備: Docker Desktop と Tailscale (無料版) をインストールしてログインしておくだけ！
 
+param(
+    [int]$WaitForDockerSeconds = 0
+)
+
 $ErrorActionPreference = "Stop"
 $DeployDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $EnvFile = Join-Path $DeployDir ".env"
@@ -34,6 +38,19 @@ if ([string]::IsNullOrWhiteSpace($ClientId) -or [string]::IsNullOrWhiteSpace($Cl
 }
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     Write-Error "docker コマンドが見つかりません。Docker Desktop for Windows をインストールして起動してください。"
+}
+
+if ($WaitForDockerSeconds -gt 0) {
+    $deadline = (Get-Date).AddSeconds($WaitForDockerSeconds)
+    while ((Get-Date) -lt $deadline) {
+        docker info *> $null
+        if ($LASTEXITCODE -eq 0) { break }
+        Start-Sleep -Seconds 3
+    }
+    docker info *> $null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Docker Desktop が $WaitForDockerSeconds 秒以内に起動しませんでした。"
+    }
 }
 
 # Google OAuth シークレットを含む .env の読み取り権限を実行ユーザーのみに制限

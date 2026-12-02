@@ -78,3 +78,27 @@ bool isSafeHttpUrl(String raw) {
   final scheme = parsed.scheme.toLowerCase();
   return scheme == 'https' || scheme == 'http';
 }
+
+String? buildWebClientUrl(String apiServer) {
+  final trimmed = apiServer.trim();
+  if (!isSafeHttpUrl(trimmed)) {
+    return null;
+  }
+  final parsed = Uri.tryParse(trimmed);
+  if (parsed == null || !parsed.hasScheme || parsed.host.isEmpty) {
+    return null;
+  }
+  return '${parsed.origin}/webclient/';
+}
+
+String formatJpnServerStatusLabel({
+  required String apiServer,
+  required bool useWebsocket,
+}) {
+  final host = extractHostFromApiUrl(apiServer);
+  if (host == null || host.isEmpty) {
+    return '公開サーバー（未設定）';
+  }
+  final mode = useWebsocket ? 'WebSocket' : '直接接続';
+  return '自宅サーバー ($mode): $host';
+}

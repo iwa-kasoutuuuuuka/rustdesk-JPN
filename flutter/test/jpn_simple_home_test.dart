@@ -114,5 +114,39 @@ void main() {
       expect(isSafeHttpUrl('https://'), isFalse);
       expect(isSafeHttpUrl(''), isFalse);
     });
+
+    test('buildWebClientUrl normalizes origin and rejects unsafe URLs', () {
+      expect(
+        buildWebClientUrl('https://home-pc.tail1234.ts.net/api/'),
+        'https://home-pc.tail1234.ts.net/webclient/',
+      );
+      expect(
+        buildWebClientUrl('https://rd.example.jp:8443'),
+        'https://rd.example.jp:8443/webclient/',
+      );
+      expect(buildWebClientUrl('file:///etc/passwd'), isNull);
+      expect(buildWebClientUrl(''), isNull);
+    });
+
+    test('formatJpnServerStatusLabel summarizes configured server mode', () {
+      expect(
+        formatJpnServerStatusLabel(
+          apiServer: 'https://home-pc.tail1234.ts.net',
+          useWebsocket: true,
+        ),
+        '自宅サーバー (WebSocket): home-pc.tail1234.ts.net',
+      );
+      expect(
+        formatJpnServerStatusLabel(
+          apiServer: 'https://rd.example.jp',
+          useWebsocket: false,
+        ),
+        '自宅サーバー (直接接続): rd.example.jp',
+      );
+      expect(
+        formatJpnServerStatusLabel(apiServer: '', useWebsocket: false),
+        '公開サーバー（未設定）',
+      );
+    });
   });
 }
