@@ -96,6 +96,12 @@ class RustDeskJpnMcpTests(unittest.TestCase):
         )
         self.assertTrue(resp["result"]["isError"])
 
+    def test_missing_executable_reports_command_name(self):
+        res = mcp._run_subprocess(["nonexistent-binary-jpn-test"], timeout_s=5)
+        self.assertFalse(res["ok"])
+        self.assertIn("nonexistent-binary-jpn-test", res["error"])
+        self.assertNotIn("None", res["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

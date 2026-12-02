@@ -74,7 +74,8 @@ def _run_subprocess(cmd: list[str], timeout_s: int) -> dict[str, Any]:
             "stderr": proc.stderr.strip(),
         }
     except FileNotFoundError as exc:
-        return {"ok": False, "error": f"Executable not found: {exc.filename}"}
+        target = exc.filename or (cmd[0] if cmd else "unknown")
+        return {"ok": False, "error": f"Executable not found: {target}"}
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": f"Command timed out after {timeout_s}s"}
 
