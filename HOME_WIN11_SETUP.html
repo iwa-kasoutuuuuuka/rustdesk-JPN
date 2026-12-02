@@ -439,7 +439,7 @@ GOOGLE_CLIENT_SECRET=GOCSPX-xxxx</code></pre>
     <!-- STEP 5 / ブラウザ操作 -->
     <section class="card">
       <h2><span class="step-num">5</span>iPad・ブラウザからアプリ不要で操作する（Chrome / Safari）</h2>
-      <p>サーバーを起動した状態であれば、iPad や他の PC にアプリをインストールしなくても、<strong>Google Chrome</strong>（または Safari）から直接操作できます。</p>
+      <p>サーバーを起動した状態であれば、Windows アプリ右上の <strong>QRコードボタン（iPad / ブラウザ接続）</strong> を押して iPad のカメラで読み取るだけで、アプリをインストールせずに <strong>Google Chrome</strong>（または Safari）から直接操作できます。</p>
       <pre><code>https://&lt;あなたのPC名&gt;.&lt;tailnet名&gt;.ts.net/webclient/
 （改良版 UI を試す場合: https://&lt;あなたのPC名&gt;.&lt;tailnet名&gt;.ts.net/webclient2/）</code></pre>
       <ul>
@@ -448,6 +448,23 @@ GOOGLE_CLIENT_SECRET=GOCSPX-xxxx</code></pre>
       </ul>
       <div class="note">
         <strong>映像が出にくい場合：</strong> 接続時の映像コーデックを <strong>H.264</strong> に変更するか、<code>/webclient2/</code> をご利用ください。
+      </div>
+    </section>
+
+    <!-- STEP 6 / 自動起動・診断・バックアップ -->
+    <section class="card">
+      <h2><span class="step-num">6</span>常時運用の自動化・ヘルスチェック・バックアップ</h2>
+      <p>Windows Update や停電復旧後も自動でつながる状態を保つため、3つの運用スクリプトを用意しています。</p>
+      <pre><code># 1. Windows ログオン時に Docker + Tailscale Funnel を自動起動（初回1回・解除は -Uninstall）
+.\deploy\install-autostart-win11.ps1
+
+# 2. サーバー稼働・HTTPSヘッダー・ACスリープ無効・ポート露出を一括診断
+.\deploy\check-home-win11.ps1
+
+# 3. 公開鍵/秘密鍵 (data) と端末一覧DB (api-data) を ZIP バックアップ（.env含む場合は -IncludeEnv）
+.\deploy\backup-home-win11.ps1</code></pre>
+      <div class="note">
+        <strong>スリープ設定のヒント：</strong> 診断スクリプトで「AC 電源接続時のスリープが有効」と出た場合は、管理者または通常 PowerShell で <code>powercfg /change standby-timeout-ac 0</code> を実行すると外出中の切断を防げます。
       </div>
     </section>
 

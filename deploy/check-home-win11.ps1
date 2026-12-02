@@ -122,6 +122,21 @@ if ($exposed) {
     Report-Ok "内部ポート (8080 / 21114-21119) の 0.0.0.0 露出はありません。"
 }
 
+# 6. AC 電源接続時のスリープ無効確認（常時起動 PC 向け）
+if (Get-Command powercfg -ErrorAction SilentlyContinue) {
+    $powerOut = powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE 2>$null | Out-String
+    $acMatch = [regex]::Match($powerOut, "(?im)^[^\r\n]*\bAC\b[^\r\n]*:\s*(0x[0-9a-f]+)")
+    if ($acMatch.Success) {
+        if ([Convert]::ToInt32($acMatch.Groups[1].Value, 16) -eq 0) {
+            Report-Ok "AC 電源接続時のスリープは無効です（常時稼働 OK）。"
+        } else {
+            Report-Warn "AC 電源接続時のスリープが有効です（外出中の切断防止に powercfg /change standby-timeout-ac 0 を推奨）。"
+        }
+    } else {
+        Report-Warn "AC スリープ設定を自動判別できませんでした（設定 > 電源とスリープ で「なし」を確認してください）。"
+    }
+}
+
 Write-Host ""
 Write-Host "診断完了: OK=$PassCount / WARN=$WarnCount / FAIL=$FailCount" -ForegroundColor Cyan
 if ($FailCount -gt 0) {

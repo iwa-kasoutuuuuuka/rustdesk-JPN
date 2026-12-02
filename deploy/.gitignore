@@ -4,4 +4,5 @@ data-pub/
 api-data/
 caddy-data/
 caddy-config/
+backups/
 rustdesk-jpn.json

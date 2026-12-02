@@ -17,21 +17,33 @@
 | :--- | :--- |
 | **日本語に完全対応** | UI 文言を専門用語や不自然な直訳のない自然な日本語へ全面刷新。さらに Windows ↔ Windows 間での **JIS 106/109 配列特殊キー（`半角/全角`・`変換`・`無変換`・`カタカナ/ひらがな`・`ろ (\ / _)`・`¥ (\|)`）の物理スキャンコード透過**と、操作中の **ローカル Windows IME 自動抑制（二重変換防止）** を実装しています。 |
 | **Google アカウントにてログイン** | 従来の複雑な ID・パスワード管理を廃し、**Google アカウント（OAuth 2.0 / OIDC）でのワンクリックログイン**に統一。ログインするだけで自宅や職場の「マイパソコン」一覧が自動同期されます。 |
-| **迷わない 2 モード画面** | 起動直後のホーム画面を **「マイパソコン（常時アクセス）」** と **「リモートサポート（ワンタイム共有）」** の 2 タブに集約。LINE やチャットにそのまま貼れる「ID とパスワードをまとめてコピー」機能を備えています（右上から従来の詳細画面へも切り替え可能）。 |
+| **迷わない 2 モード画面** | 起動直後のホーム画面を **「マイパソコン（常時アクセス）」** と **「リモートサポート（ワンタイム共有）」** の 2 タブに集約。LINE やチャットにそのまま貼れる「ID とパスワードをまとめてコピー」や **Wake-on-LAN（「電源オン」）**、画面下部への接続サーバー状態バッジを備えています（右上から従来の詳細画面へも切り替え可能）。 |
+| **iPad・ブラウザ対応（アプリ不要）** | ヘッダー右上の **「QR コード（iPad / ブラウザ接続）」** ボタンから `/webclient/` URL と QR コードを表示でき、iPad の **Google Chrome / Safari** 等でカメラ読取するだけでアプリなし接続が可能です。 |
+| **操作中ツールバーの日本語最適化** | 接続中のツールバーに **ワンクリック画面拡大プリセット（`画面に合わせる` / `100%` / `125%` / `150%`）**、日本語向けのわかりやすい **画質メニュー（文字くっきり / バランス / 動きなめらか・省データ）**、および **「ローカル IME 自動オフ（JIS 最適化）」の即時切替** を搭載しています。 |
 | **軽量ビルド ＆ 国内回線最適化** | 既定有効の `jpn-slim` フィーチャにより、未使用の **51 言語の翻訳データ**や**リモートプリンタードライバ**等をバイナリから削減。また日本の光回線（v6プラス / transix 等の IPoE：MAP-E・DS-Lite）で P2P 直結率を高める **IPv6 ダイレクト接続優先設定**を標準適用しています。 |
 
 ---
 
-## 画面モードの使い方
+## 画面モード・追加機能と使用方法
 
 ### 1. マイパソコン（自分の PC へ常時アクセス）
 1. アクセスされる側の PC で **「固定パスワードを設定」** から常時アクセス用パスワードを設定します。
 2. 右上または画面中央の **「Google でログイン」** をクリックし、ブラウザで Google アカウント認証を行います。
 3. 同じ Google アカウントでログインした他の PC から、**「同期されたマイパソコン」** 一覧をクリックするだけで即座にリモート接続できます。
+4. 画面下部のステータスバーでは、現在接続中の自宅サーバー方式（`WebSocket` / `直接接続`）とホスト名を一目で確認できます。
 
 ### 2. リモートサポート（家族・顧客・チームメンバーの画面共有）
-- **サポートを受ける側**: 「リモートサポート」タブを開き、**「ID とパスワードをまとめてコピー」** を押して相手に伝えるだけです。
-- **サポートする側**: 教えてもらった 9〜10 桁のサポート ID を入力し、**「画面に接続する」**（または「ファイル送受信」）をクリックします。
+- **サポートを受ける側**: 「リモートサポート」タブを開き、**「ID とパスワードをまとめてコピー」** を押して相手に伝えるだけです（ワンタイムパスワードの再発行ボタンも備えています）。
+- **サポートする側**: 教えてもらった 9〜10 桁のサポート ID を入力し、**「画面に接続する」**（または「ファイル送受信」、スリープ・電源オフ端末への **「電源オン (Wake-on-LAN)」**）をクリックします。
+
+### 3. iPad・ブラウザからのアプリ不要接続（Google Chrome / Safari）
+1. Windows 版アプリの右上にある **QR コードアイコン（`iPad / ブラウザ接続`）** をクリックすると、接続先 URL（`https://<ドメイン>/webclient/`）と QR コードが表示されます。
+2. iPad のカメラで読み取り、**Google Chrome**（または Safari）で開くだけでアプリをインストールせずに Google ログイン＆操作が行えます（iPadOS 16.4 以降推奨。映像が出ない場合は H.264 または `/webclient2/` をご利用ください）。
+
+### 4. リモート操作中ツールバーの使い方
+- **画面拡大プリセット**: 表示メニューから `画面に合わせる` / `100%` / `125%` / `150%` をワンクリックで切り替えられます。
+- **画質プリセット**: 表示メニュー内の「画質」から `文字くっきり（高画質）` / `バランス（標準）` / `動きなめらか・省データ` を選択できます。
+- **ローカル IME 自動オフ切替**: キーボード設定メニューから「ローカル IME 自動オフ（JIS 最適化）」をセッション中にオン／オフできます。
 
 ---
 
@@ -59,6 +71,7 @@
 3. 発行された `Client ID` と `Client Secret` を控えます。
 
 #### 手順 3: ワンクリックスクリプトで起動 ＆ `rustdesk-jpn.json` 自動生成
+詳しい手順はビジュアル版マニュアル（[`HOME_WIN11_SETUP.html`](HOME_WIN11_SETUP.html) / [`HOME_WIN11_SETUP.txt`](HOME_WIN11_SETUP.txt)）も参照できます。  
 PowerShell で以下を実行します（[`deploy/start-home-win11.ps1`](deploy/start-home-win11.ps1)）：
 
 ```powershell
@@ -68,9 +81,25 @@ notepad .\deploy\.env   # PUBLIC_DOMAIN, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET 
 ```
 
 これだけで以下がすべて自動実行されます：
-- `hbbs` / `hbbr` / `rustdesk-api` / `Caddy`（`/ws/id`, `/ws/relay`, `/api/*` の単一ポート統合プロキシ）のコンテナ起動
-- `tailscale funnel --bg 8080` によるインターネット向け自動 Let's Encrypt HTTPS（443番）公開
-- 公開鍵の抽出と、クライアント配布用の **`deploy/rustdesk-jpn.json`（`"use_websocket": true` 設定済み）の自動生成**
+- `hbbs` / `hbbr`（`-k _` 公開鍵認証必須）の先行起動と公開鍵専用ディレクトリ（`deploy/data-pub/`）への鍵分離コピー
+- `rustdesk-api`（`RUSTDESK_API_APP_WEB_CLIENT=1` 有効）と `Caddy`（`/ws/id`, `/ws/relay`, `/api/*` の単一ポート統合プロキシ・`encode zstd gzip` 圧縮）の起動
+- `tailscale funnel --bg 8080` によるインターネット向け自動 HTTPS（443 番）公開
+- 配布用 **`deploy/rustdesk-jpn.json`（`"use_websocket": true` 設定済み・UTF-8 BOM なし）の自動生成**
+
+#### 自宅 Windows 11 サーバー運用スクリプト一覧
+| スクリプト | 用途・使用方法 |
+| :--- | :--- |
+| [`deploy/start-home-win11.ps1`](deploy/start-home-win11.ps1) | 初回起動・`.env` 検証・鍵分離・Funnel 公開・`rustdesk-jpn.json` 生成（`-WaitForDockerSeconds` 対応） |
+| [`deploy/install-autostart-win11.ps1`](deploy/install-autostart-win11.ps1) | Windows 再起動 / ログオン時にサーバーを自動起動するタスクスケジューラ登録（解除は `-Uninstall`） |
+| [`deploy/check-home-win11.ps1`](deploy/check-home-win11.ps1) | コンテナ稼働・公開鍵分離・Tailscale Funnel・HTTPS ヘッダー・`0.0.0.0` 待受・AC スリープ無効の一括診断 |
+| [`deploy/backup-home-win11.ps1`](deploy/backup-home-win11.ps1) | `deploy/data`（鍵）と `deploy/api-data`（端末一覧 DB）を `deploy/backups/` へ ZIP 退避（`-IncludeEnv` で `.env` 同梱可） |
+
+---
+
+### セキュリティ・高速化設計の概要
+- **リバースプロキシ防御（[`deploy/Caddyfile`](deploy/Caddyfile)）**: `admin off` により管理 API を無効化し、`trusted_proxies static 127.0.0.1/8 ::1 100.64.0.0/10` で Tailscale Funnel / ローカル以外からの `X-Forwarded-*` 偽装を防止。`X-Content-Type-Options` / `X-Frame-Options` / `Referrer-Policy` / `-Server` 付与と `encode zstd gzip` による Web クライアント高速化を実施。
+- **コンテナ最小権限・公開鍵分離（[`deploy/docker-compose.jpn-server.yml`](deploy/docker-compose.jpn-server.yml)）**: 既定ポートを `127.0.0.1` に限定し、全コンテナへ `cap_drop: [ALL]`・`no-new-privileges:true`・メモリ／PID 上限を適用。`rustdesk-api` には `./data-pub` の公開鍵のみを読み取り専用マウントし、`hbbs` の秘密鍵を隔離しています。
+- **クライアント安全ガード**: OIDC 外部ブラウザ起動時の `http`/`https` スキーム検証（`isSafeHttpUrl`）、ポーリング多重実行防止、`rustdesk-jpn.json` の BOM 除去と 64KB サイズ上限チェック、IME 制御時の自プロセス PID 確認を組み込んでいます。
 
 ---
 
@@ -140,10 +169,15 @@ flutter pub get
 flutter test test/jpn_simple_home_test.dart test/id_formatter_test.dart
 ```
 
-### 2. GitHub Actions による Windows クライアントビルド（推奨）
+### 2. GitHub Actions による Windows クライアントビルド ＆ Release 公開（推奨）
 ローカルへの C++ コーデック環境構築なしで、GitHub Actions 上でパッケージビルドを実行できます。
-- コア検証ワークフロー: [`.github/workflows/jpn-windows-build.yml`](.github/workflows/jpn-windows-build.yml)
+- コア検証 ＆ Windows スリムビルド: [`.github/workflows/jpn-windows-build.yml`](.github/workflows/jpn-windows-build.yml)
 - フル Flutter クライアントビルド: [`.github/workflows/flutter-build.yml`](.github/workflows/flutter-build.yml)
+- **GitHub Releases への `.exe` 自動公開**: `v*-jpn*` 形式のタグをプッシュすると、`.exe` と `rustdesk-jpn.example.json` を添付した Release が自動作成されます。
+  ```bash
+  git tag v1.5.3-jpn.1
+  git push origin v1.5.3-jpn.1
+  ```
 
 ### 3. ローカル Windows 環境でのフルビルド
 映像・音声コーデック（`libs/scrap`）をローカルでリンクする場合は、[vcpkg](https://github.com/microsoft/vcpkg) をセットアップした上でビルドします。
@@ -162,10 +196,13 @@ python build.py --flutter --hwcodec
 ## ディレクトリ構成（主要箇所）
 
 - `src/` — Rust クライアント本体・セッション制御・キーボードフック（`src/keyboard.rs`）・日本語辞書（`src/lang/ja.rs`）
-- `libs/base/src/jpn.rs` — 日本語版プリセット・国内サーバー設定ローダー（`rustdesk-jpn.json` / 環境変数）
-- `libs/base/src/jpn_ime.rs` — JIS 106/109 特殊キー正規化 ＆ Windows `imm32` ローカル IME 自動抑制
-- `flutter/lib/desktop/pages/jpn_simple_home_page.dart` — Chrome リモートデスクトップ風 2 モード UI ＆ Google OAuth ログイン連携
-- `deploy/docker-compose.jpn-server.yml` — 国内 VPS 向け `hbbs` / `hbbr` / Google OAuth API サーバー構成
+- `libs/base/src/jpn.rs` — 日本語版プリセット・設定ローダー（`rustdesk-jpn.json` BOM 除去・64KB 上限ガード・環境変数上書き）
+- `libs/base/src/jpn_ime.rs` — JIS 106/109 特殊キー正規化 ＆ Windows `imm32` ローカル IME 自動抑制（自プロセス PID ガード付き）
+- `flutter/lib/desktop/pages/jpn_simple_home_page.dart` / `jpn_simple_home_helpers.dart` — 2 モード UI・Google OAuth ログイン・WebClient QR コード・Wake-on-LAN・サーバー状態表示
+- `flutter/lib/desktop/widgets/remote_toolbar.dart` — 接続中ツールバー（ワンクリック画面拡大プリセット・日本語画質メニュー・ローカル IME 自動オフ切替）
+- `deploy/docker-compose.jpn-server.yml` / `deploy/Caddyfile` — 自宅 Windows 11 ＆ VPS 両対応サーバー構成（Tailscale Funnel + WebClient + Caddy セキュリティヘッダー/圧縮）
+- `deploy/start-home-win11.ps1` / `install-autostart-win11.ps1` / `check-home-win11.ps1` / `backup-home-win11.ps1` — 自宅 Windows 11 向け起動・自動起動登録・診断・バックアップスクリプト
+- `HOME_WIN11_SETUP.html` / `HOME_WIN11_SETUP.txt` — 自宅 Windows 11 ゼロコスト構築＆ iPad Chrome 操作ガイド
 
 ---
 
